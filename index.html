@@ -1,0 +1,1961 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zmiana Bazy i Macierz Przejścia P — Kurs Algebry Liniowej</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS — 3Blue1Brown Dark Mode (100% Offline)
+       ========================================================================= */
+    :root {
+      --bg: #06090f;
+      --bg-elev: #0a101b;
+      --card: #0d1421;
+      --card-2: #121c2e;
+      --input-bg: #070b14;
+      --border: #1e293b;
+      --border-hi: #334155;
+
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --cyan: #22d3ee;      /* osie x, y / B_k / P, P⁻¹ */
+      --sky: #38bdf8;
+      --e1: #4ade80;        /* zielony — pierwszy wektor bazy e₁' */
+      --e2: #f87171;        /* koralowy — drugi wektor bazy e₂' / ker / błąd */
+      --gold: #facc15;      /* złoty — wektor x / kluczowe wnioski */
+      --violet: #a78bfa;    /* fiolet — przekształcenie f */
+
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: radial-gradient(circle at 18% 0%, #0d172a 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* =========================================================================
+       TRUE LATEX-LIKE MATH TYPOGRAPHY (ZERO UNDERSCORES)
+       ========================================================================= */
+    .m-math {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      white-space: nowrap;
+      display: inline-block;
+    }
+
+    sub, sup {
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+      font-size: 0.72em;
+    }
+    sup { top: -0.46em; }
+    sub { bottom: -0.26em; }
+
+    .sub-outer {
+      font-size: 0.73em;
+      bottom: -0.28em;
+    }
+    .sub-inner {
+      font-size: 0.76em;
+      bottom: -0.26em;
+      margin-left: 0.04em;
+    }
+
+    /* Crisp stacked prime + subscript for e₁', e₂' */
+    .sub-prime {
+      display: inline-flex;
+      flex-direction: column;
+      vertical-align: -0.26em;
+      line-height: 0.85;
+      margin-left: 0.04em;
+      font-size: 0.74em;
+    }
+    .sub-prime sup, .sub-prime sub {
+      position: static;
+      font-size: 1em;
+      line-height: 0.82;
+    }
+    .sub-prime sup {
+      font-size: 1.08em;
+      transform: translateY(-0.08em);
+    }
+
+    .c-cyan { color: var(--cyan); }
+    .c-sky { color: var(--sky); }
+    .c-e1 { color: var(--e1); }
+    .c-e2 { color: var(--e2); }
+    .c-gold { color: var(--gold); }
+    .c-violet { color: var(--violet); }
+    .c-muted { color: var(--text-muted); }
+
+    /* =========================================================================
+       STICKY HEADER & CHAPTER TABS
+       ========================================================================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(6, 9, 15, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 0.98rem;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      color: var(--cyan);
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .nav-tab {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .nav-tab:hover { color: var(--text); border-color: var(--border-hi); background: var(--card-2); }
+    .nav-tab.active {
+      background: rgba(34, 211, 238, 0.15);
+      border-color: var(--cyan);
+      color: #f8fafc;
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.24) inset;
+    }
+    .progress-bar-wrap { width: 100%; height: 3px; background: #101827; }
+    .progress-bar-fill {
+      height: 100%;
+      width: 20%;
+      background: linear-gradient(90deg, var(--cyan), var(--e1), var(--gold));
+      transition: width 0.28s ease;
+    }
+
+    /* =========================================================================
+       CHAPTER LAYOUT & CARDS
+       ========================================================================= */
+    .chapter {
+      display: none;
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      animation: fadeIn 0.2s ease;
+    }
+    .chapter.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .chap-head {
+      margin-bottom: 18px;
+    }
+    .chap-kicker {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+    .chap-head h1 {
+      font-size: clamp(1.35rem, 2.4vw, 1.92rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #f8fafc;
+      line-height: 1.25;
+    }
+    .chap-head p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      max-width: 820px;
+      margin-top: 5px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-2-asym { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; align-items: center; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 960px) { .grid-2, .grid-2-asym, .grid-4 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card p, .card li { font-size: 0.9rem; color: #cbd5e1; }
+
+    .callout {
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-size: 0.86rem;
+      line-height: 1.58;
+    }
+    .callout.gold { background: rgba(250, 204, 21, 0.07); border: 1px solid rgba(250, 204, 21, 0.45); color: #fef3c7; }
+    .callout.cyan { background: rgba(34, 211, 238, 0.07); border: 1px solid rgba(34, 211, 238, 0.4); color: #e0f2fe; }
+    .callout.e1 { background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.42); color: #dcfce7; }
+    .callout.e2 { background: rgba(248, 113, 113, 0.08); border: 1px solid rgba(248, 113, 113, 0.45); color: #fee2e2; }
+    .callout.violet { background: rgba(167, 139, 250, 0.08); border: 1px solid rgba(167, 139, 250, 0.45); color: #ede9fe; }
+    .callout-title { font-weight: 800; margin-bottom: 4px; font-size: 0.84rem; }
+
+    /* Mini-animation container in Chapter 1 */
+    .mini-anim-box {
+      position: relative;
+      width: 100%;
+      height: 196px;
+      background: #06090f;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+    .mini-anim-box canvas { display: block; width: 100%; height: 100%; }
+    .loop-badge {
+      position: absolute;
+      right: 8px;
+      top: 8px;
+      background: rgba(6, 9, 15, 0.82);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--text-muted);
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .loop-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--cyan);
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+    @keyframes pulseDot { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+    /* Buttons & Chips */
+    .btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.79rem;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-hi); background: #1a2842; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.primary { background: #0284c7; border-color: var(--sky); color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: #0369a1; }
+    .btn.e1 { background: rgba(74, 222, 128, 0.14); border-color: rgba(74, 222, 128, 0.52); color: #86efac; }
+    .btn.gold { background: rgba(250, 204, 21, 0.13); border-color: rgba(250, 204, 21, 0.52); color: #fde047; }
+    .btn.e2 { background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.52); color: #fecaca; }
+    .btn.violet { background: rgba(167, 139, 250, 0.14); border-color: rgba(167, 139, 250, 0.52); color: #ddd6fe; }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .chip:hover { color: #fff; border-color: var(--border-hi); }
+    .chip.active {
+      background: rgba(34, 211, 238, 0.16);
+      border-color: var(--cyan);
+      color: #e0f2fe;
+    }
+    .chk {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.8rem; color: #cbd5e1; cursor: pointer; user-select: none;
+    }
+    .chk input { accent-color: var(--cyan); width: 15px; height: 15px; cursor: pointer; }
+
+    /* =========================================================================
+       PURE HTML/CSS MATRICES & VECTORS
+       ========================================================================= */
+    .math-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.89rem;
+    }
+    .mat {
+      display: inline-grid;
+      gap: 4px 11px;
+      padding: 6px 10px;
+      position: relative;
+      text-align: center;
+      font-weight: 700;
+      background: var(--input-bg);
+      border-left: 2.5px solid #64748b;
+      border-right: 2.5px solid #64748b;
+      border-radius: 6px;
+      vertical-align: middle;
+    }
+    .mat::before, .mat::after {
+      content: "";
+      position: absolute; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, #64748b 8px, transparent 8px, transparent calc(100% - 8px), #64748b calc(100% - 8px));
+    }
+    .mat::before { top: 0; } .mat::after { bottom: 0; }
+    .mat.m2 { grid-template-columns: repeat(2, minmax(36px, auto)); }
+    .mat.m3 { grid-template-columns: repeat(3, minmax(30px, auto)); }
+    .mat.v1 { grid-template-columns: minmax(34px, auto); }
+
+    .mat-inp {
+      width: 56px; text-align: center; font-size: 0.88rem; font-weight: 700;
+      padding: 4px 3px; border-radius: 6px; outline: none;
+      background: #06090f; color: #f8fafc; border: 1.5px solid var(--border-hi);
+    }
+    .mat-inp.c1 { border-color: rgba(74, 222, 128, 0.55); color: var(--e1); }
+    .mat-inp.c2 { border-color: rgba(248, 113, 113, 0.55); color: var(--e2); }
+    .mat-inp:focus { box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.35); }
+
+    /* =========================================================================
+       CUSTOM SLIDER (.cslider)
+       ========================================================================= */
+    .cslider-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .cslider-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.77rem; color: #cbd5e1; font-weight: 600;
+    }
+    .cslider-snap {
+      font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em;
+      padding: 1px 6px; border-radius: 999px;
+      background: rgba(250, 204, 21, 0.16); border: 1px solid rgba(250, 204, 21, 0.75);
+      color: var(--gold); opacity: 0; transition: opacity 0.12s ease;
+    }
+    .cslider-snap.lit { opacity: 1; }
+    .cslider-row { display: flex; align-items: center; gap: 10px; }
+    .cslider {
+      position: relative; flex: 1; height: 28px; display: flex; align-items: center;
+      cursor: pointer; touch-action: none; user-select: none; outline: none;
+    }
+    .cslider-track { position: relative; width: 100%; height: 6px; border-radius: 999px; background: #1e293b; }
+    .cslider-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, #0ea5e9, #22d3ee); pointer-events: none; }
+    .cslider-ticks { position: absolute; inset: 0; pointer-events: none; }
+    .cslider-tick { position: absolute; top: 50%; width: 2px; border-radius: 2px; transform: translate(-50%, -50%); }
+    .cslider-tick.major { height: 12px; background: rgba(226, 232, 240, 0.55); }
+    .cslider-tick.minor { height: 7px; background: rgba(148, 163, 184, 0.28); }
+    .cslider-thumb {
+      position: absolute; top: 50%; width: 17px; height: 17px; border-radius: 50%;
+      background: #e0f2fe; border: 2.5px solid var(--cyan);
+      transform: translate(-50%, -50%); box-shadow: 0 0 10px rgba(34, 211, 238, 0.65);
+      pointer-events: none; transition: transform 0.08s ease;
+    }
+    .cslider.dragging .cslider-thumb { transform: translate(-50%, -50%) scale(1.18); box-shadow: 0 0 0 6px rgba(34, 211, 238, 0.28); }
+    .cslider.snapped .cslider-thumb { border-color: var(--gold); background: #fef9c3; }
+    .cslider-val { min-width: 62px; text-align: right; font-size: 0.82rem; font-weight: 700; color: var(--cyan); }
+
+    /* =========================================================================
+       CHAPTER 2: INTERACTIVE LAB ℝ²
+       ========================================================================= */
+    .lab-subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .lab-layout { display: grid; grid-template-columns: minmax(0, 1.48fr) minmax(350px, 1fr); gap: 14px; align-items: start; }
+    @media (max-width: 1040px) { .lab-layout { grid-template-columns: 1fr; } }
+
+    .stage-box {
+      position: relative; width: 100%; min-height: 520px; aspect-ratio: 16 / 11;
+      background: #06090f; border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; touch-action: none;
+    }
+    @media (max-width: 760px) { .stage-box { min-height: 360px; aspect-ratio: 4 / 3.4; } }
+    .stage-box canvas { display: block; width: 100%; height: 100%; }
+
+    .hud-tl { position: absolute; left: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; max-width: calc(100% - 24px); }
+    .hud-pill {
+      background: rgba(6, 9, 15, 0.88); backdrop-filter: blur(6px); border: 1px solid #263448;
+      color: #f1f5f9; font-size: 0.74rem; font-weight: 700; padding: 4px 10px;
+      border-radius: 999px; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .hud-bl {
+      position: absolute; left: 12px; bottom: 12px; background: rgba(6, 9, 15, 0.9);
+      border: 1px solid #263448; color: #e2e8f0; font-size: 0.75rem; font-weight: 600;
+      padding: 5px 11px; border-radius: 999px; pointer-events: none; max-width: calc(100% - 190px);
+    }
+    .hud-br {
+      position: absolute; right: 12px; bottom: 12px; background: rgba(250, 204, 21, 0.1);
+      border: 1px solid rgba(250, 204, 21, 0.55); color: var(--gold);
+      font-size: 0.73rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; pointer-events: none;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .warn-banner {
+      position: absolute; left: 50%; top: 52px; transform: translateX(-50%);
+      background: rgba(127, 29, 29, 0.94); border: 1px solid var(--e2); color: #fee2e2;
+      font-size: 0.76rem; font-weight: 700; padding: 5px 12px; border-radius: 999px;
+      pointer-events: none; opacity: 0; transition: opacity 0.18s ease; white-space: nowrap;
+    }
+    .warn-banner.show { opacity: 1; }
+
+    .step-row {
+      background: var(--input-bg); border: 1px solid var(--border); border-radius: 9px;
+      padding: 7px 10px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; font-size: 0.79rem;
+    }
+    .step-row.s1 { border-color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
+    .step-row.s2 { border-color: var(--violet); background: rgba(167, 139, 250, 0.09); }
+    .step-row.s3 { border-color: var(--e1); background: rgba(74, 222, 128, 0.08); }
+
+    .diagram-svg {
+      width: 100%; height: auto; display: block;
+      background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; padding: 4px;
+    }
+    .diag-click { cursor: pointer; transition: opacity 0.15s ease; }
+    .diag-click:hover { opacity: 0.82; }
+
+    /* =========================================================================
+       TABLES, PILLS, ACCORDIONS, QUIZ
+       ========================================================================= */
+    .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .cmp-table th, .cmp-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .cmp-table th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); background: var(--input-bg); }
+
+    .yn-pill { display: inline-block; font-size: 0.68rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; }
+    .yn-pill.yes { background: #132e23; border: 1px solid #1f513c; color: var(--e1); }
+    .yn-pill.no { background: #33171d; border: 1px solid #612430; color: var(--e2); }
+
+    details.acc { background: var(--input-bg); border: 1px solid var(--border); border-radius: 11px; padding: 10px 14px; }
+    details.acc summary { cursor: pointer; font-weight: 700; font-size: 0.88rem; color: var(--cyan); list-style: none; display: flex; align-items: center; justify-content: space-between; }
+    details.acc[open] summary { margin-bottom: 10px; }
+
+    .quiz-q { background: var(--input-bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .quiz-opt {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      text-align: left; padding: 9px 12px; border-radius: 9px; cursor: pointer;
+      font-size: 0.86rem; font-weight: 600; transition: all 0.14s ease;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--cyan); background: var(--card-2); }
+    .quiz-opt.correct { background: rgba(74, 222, 128, 0.16); border-color: var(--e1); color: #dcfce7; }
+    .quiz-opt.wrong { background: rgba(248, 113, 113, 0.16); border-color: var(--e2); color: #fee2e2; }
+    .quiz-fb { font-size: 0.82rem; line-height: 1.48; display: none; padding-top: 2px; }
+    .quiz-fb.show { display: block; }
+
+    .chap-footer {
+      margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- =====================================================================
+       STICKY HEADER & 5 CHAPTER TABS
+       ===================================================================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon mono">B↔B<sub style="font-size:0.65em;">k</sub></div>
+        <div>Zmiana Bazy i Macierz Przejścia <span class="c-cyan">P</span></div>
+      </div>
+
+      <nav class="nav-tabs" id="chapterNav" aria-label="Rozdziały kursu">
+        <button class="nav-tab active" data-ch="1" type="button">1. Intuicja</button>
+        <button class="nav-tab" data-ch="2" type="button">2. Animacja ℝ²</button>
+        <button class="nav-tab" data-ch="3" type="button">3. Diagonalizacja</button>
+        <button class="nav-tab" data-ch="4" type="button">4. Zadanie 10 (ℝ³)</button>
+        <button class="nav-tab" data-ch="5" type="button">5. Ściąga i Quiz</button>
+      </nav>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill"></div></div>
+  </header>
+
+  <!-- =====================================================================
+       CHAPTER 1: INTUICJA („Na chłopski rozum”) + 4 MINI-ANIMACJE W PĘTLI
+       ===================================================================== -->
+  <section class="chapter active" id="ch-1">
+    <div class="chap-head">
+      <div class="chap-kicker">Rozdział 1 z 5 · Fundamenty</div>
+      <h1>Intuicja („Na chłopski rozum”)</h1>
+      <p>Zanim przejdziesz do macierzy 3×3, obejrzyj cztery krótkie animacje w pętli. Od razu zobaczysz, jak działa baza kanoniczna <span class="m-math c-cyan">B<sub>k</sub> = (e<sub>1</sub>, e<sub>2</sub>)</span>, nowa baza <span class="m-math c-e1">B = (e<span class="sub-prime"><sup>′</sup><sub>1</sub></span>, e<span class="sub-prime"><sup>′</sup><sub>2</sub></span>)</span> oraz macierze <span class="m-math c-cyan">P</span> i <span class="m-math c-cyan">P<sup>−1</sup></span>.</p>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <!-- Karta 1.1 + Mini-animacja #1 -->
+      <div class="card">
+        <div class="card-title"><span>1.1 Samo odwzorowanie f nie ma bazy (maszyna vs waluta)</span><span class="c-gold">Ten sam wektor, różne okulary</span></div>
+        <div class="grid-2-asym">
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <p>Przekształcenie liniowe <span class="m-math">f : ℝ<sup>n</sup> → ℝ<sup>n</sup></span> to geometryczna maszyna działająca na strzałkach w przestrzeni. Nie „siedzi” ani w bazie kanonicznej <span class="m-math c-cyan">B<sub>k</sub></span>, ani w nowej bazie <span class="m-math c-e1">B</span>. Baza to tylko <strong>waluta</strong> zapisu: ta sama kawa ma tę samą wartość w złotówkach (<span class="m-math c-cyan">B<sub>k</sub></span>) i w euro (<span class="m-math c-e1">B</span>).</p>
+            <div class="callout gold">
+              <div class="callout-title">Złota zasada zapisu</div>
+              <span class="m-math c-violet">M<sub>B</sub>(f)</span> to przepis na maszynę w bazie <span class="m-math c-e1">B</span>, a <span class="m-math c-gold">M<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub>(f)</span> — w bazie kanonicznej <span class="m-math c-cyan">B<sub>k</sub></span>. Goły wektor <span class="m-math">(0, 1, 2)</span> bez żadnego indeksu <strong>zawsze</strong> oznacza współrzędne w <span class="m-math c-cyan">B<sub>k</sub></span>!
+            </div>
+          </div>
+          <div class="mini-anim-box" id="miniBox1">
+            <canvas id="miniCanvas1"></canvas>
+            <div class="loop-badge"><span class="loop-dot"></span>animacja w pętli</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Karta 1.2 + Suwak 1D + Mini-animacja #2 -->
+      <div class="card">
+        <div class="card-title"><span>1.2 Dlaczego wektory bazy i współrzędne lecą w przeciwne strony?</span><span class="c-e1">Kowariantność (P) vs Kontrawariantność (P<sup>−1</sup>)</span></div>
+        <div class="grid-2-asym">
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <p>Weź zwykły kij o stałej długości <strong class="c-gold">300 cm</strong>. Gdy zmieniasz miarkę z <span class="m-math c-cyan">e<sub>1</sub> = 1 cm</span> na <span class="m-math c-e1">e<span class="sub-prime"><sup>′</sup><sub>1</sub></span> = 1 m = 100 cm</span>, wektor bazowy rośnie <strong>×100</strong> (przez <span class="m-math c-cyan">P</span>), więc współrzędna tego samego kija musi zmaleć <strong>×1/100</strong> (przez <span class="m-math c-cyan">P<sup>−1</sup></span>) — z 300 robi się 3.</p>
+            <div id="ruler1dMount"></div>
+            <div class="callout cyan mono" id="ruler1dOut" style="font-size:0.82rem;"></div>
+          </div>
+          <div class="mini-anim-box" id="miniBox2">
+            <canvas id="miniCanvas2"></canvas>
+            <div class="loop-badge"><span class="loop-dot"></span>animacja w pętli</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Karta 1.3 + Mini-animacja #3 -->
+      <div class="card">
+        <div class="card-title"><span>1.3 Kombinacja liniowa i po co w ogóle jest macierz P</span><span class="c-cyan">Układ równań w jednym mnożeniu</span></div>
+        <div class="grid-2-asym">
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <p>Zapisanie wektora <span class="m-math c-gold">x</span> w bazie <span class="m-math c-e1">B = (e<span class="sub-prime"><sup>′</sup><sub>1</sub></span>, e<span class="sub-prime"><sup>′</sup><sub>2</sub></span>)</span> to znalezienie współczynników <span class="m-math">(α, β)</span> w kombinacji liniowej <span class="m-math">x = α·e<span class="sub-prime"><sup>′</sup><sub>1</sub></span> + β·e<span class="sub-prime"><sup>′</sup><sub>2</sub></span></span>.</p>
+            <div class="callout e1" style="font-size:0.84rem;">
+              <div class="callout-title">Dwie strony tego samego równania</div>
+              <div>• <span class="m-math c-e1">P · [x]<sub>B</sub> = [x]<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub></span> — znasz przepis <span class="m-math">(α, β)</span>, a <span class="m-math">P</span> składa z niego zwykły wektor.</div>
+              <div>• <span class="m-math c-cyan">[x]<sub>B</sub> = P<sup>−1</sup> · [x]<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub></span> — <span class="m-math">P<sup>−1</sup></span> rozwiązuje układ równań od ręki dla dowolnego wektora!</div>
+            </div>
+          </div>
+          <div class="mini-anim-box" id="miniBox3">
+            <canvas id="miniCanvas3"></canvas>
+            <div class="loop-badge"><span class="loop-dot"></span>animacja w pętli</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Karta 1.4 + Mini-animacja #4 -->
+      <div class="card">
+        <div class="card-title"><span>1.4 Jak P<sup>−1</sup> „prostuje” przestrzeń do oczu bazy B</span><span class="c-sky">Geometria 3Blue1Brown</span></div>
+        <div class="grid-2-asym">
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <p>Mnożenie całej płaszczyzny przez <span class="m-math c-cyan">P<sup>−1</sup></span> zamienia skośne wektory nowej bazy <span class="m-math c-e1">(e<span class="sub-prime"><sup>′</sup><sub>1</sub></span>, e<span class="sub-prime"><sup>′</sup><sub>2</sub></span>)</span> w idealną prostokątną kratkę <span class="m-math">(1, 0)</span> i <span class="m-math">(0, 1)</span>. Wtedy na zwykłych osiach od razu odczytujesz współrzędne <span class="m-math c-cyan">[x]<sub>B</sub></span>! Powrót przez <span class="m-math c-e1">P</span> odtwarza pierwotny układ <span class="m-math c-cyan">B<sub>k</sub></span>.</p>
+          </div>
+          <div class="mini-anim-box" id="miniBox4">
+            <canvas id="miniCanvas4"></canvas>
+            <div class="loop-badge"><span class="loop-dot"></span>animacja w pętli</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Karta 1.5 (czysto tekstowa) -->
+      <div class="card">
+        <div class="card-title"><span>1.5 Jak czytać polecenia z kolokwium (tłumaczenie na ludzki)</span><span class="c-muted">Słowniczek</span></div>
+        <div class="grid-4">
+          <div class="callout cyan">
+            <div class="callout-title">Endomorfizm f</div>
+            Maszyna, która bierze wektor z przestrzeni (np. ℝ³) i oddaje wektor z tej samej przestrzeni.
+          </div>
+          <div class="callout violet">
+            <div class="callout-title">Macierz <span class="m-math">M<sub>B</sub>(f)</span></div>
+            Tabelka działania maszyny zapisana w języku nowej bazy <span class="m-math">B</span>. Przyjmuje i oddaje wyłącznie współrzędne w <span class="m-math">B</span>.
+          </div>
+          <div class="callout e1">
+            <div class="callout-title">Macierz przejścia P z <span class="m-math">B<sub>k</sub></span> do B</div>
+            W standardowej konwencji w jej kolumnach stoją wektory nowej bazy <span class="m-math">B</span> zapisane w <span class="m-math">B<sub>k</sub></span>.
+          </div>
+          <div class="callout gold">
+            <div class="callout-title">Gołe <span class="m-math">f(0, 1, 2)</span></div>
+            Wejście <span class="m-math">(0, 1, 2)</span> i wynik to zwykłe współrzędne w bazie kanonicznej <span class="m-math">B<sub>k</sub></span>.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chap-footer">
+      <span></span>
+      <button class="btn primary" data-goto="2" type="button">Następny rozdział: 2. Animacja ℝ² →</button>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       CHAPTER 2: INTERAKTYWNE LABORATORIUM ℝ² (STYL 3BLUE1BROWN)
+       ===================================================================== -->
+  <section class="chapter" id="ch-2">
+    <div class="chap-head">
+      <div class="chap-kicker">Rozdział 2 z 5 · Interaktywna Wizualizacja</div>
+      <h1>Interaktywne Laboratorium ℝ²</h1>
+      <p>Przeciągaj na wykresie złoty wektor <span class="m-math c-gold">x</span> oraz wektory nowej bazy <span class="m-math c-e1">e<span class="sub-prime"><sup>′</sup><sub>1</sub></span></span> i <span class="m-math c-e2">e<span class="sub-prime"><sup>′</sup><sub>2</sub></span></span>. Przytrzymaj <strong class="mono">Shift</strong>, aby wyłączyć przyciąganie (Snap).</p>
+    </div>
+
+    <div class="lab-subtabs" id="labSubTabs">
+      <button class="btn primary" data-sub="basis" type="button">📐 Pod-tryb A: Sama zmiana bazy (bez przekształcania przestrzeni)</button>
+      <button class="btn" data-sub="trip" type="button">🧭 Pod-tryb B: Wycieczka przez bazę B (<span class="m-math">M<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub>(f) = P · M<sub>B</sub>(f) · P<sup>−1</sup></span>)</button>
+    </div>
+
+    <div class="lab-layout">
+      <!-- LEFT: CANVAS & PLAYBACK -->
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="card" style="padding:10px;">
+          <div class="stage-box" id="labStage">
+            <canvas id="labCanvas"></canvas>
+            <div class="hud-tl">
+              <span class="hud-pill mono"><span class="dot" style="background:var(--e1)"></span><span class="m-math">e<span class="sub-prime"><sup>′</sup><sub>1</sub></span></span> = (<span id="labHudV1">2, 1</span>)</span>
+              <span class="hud-pill mono"><span class="dot" style="background:var(--e2)"></span><span class="m-math">e<span class="sub-prime"><sup>′</sup><sub>2</sub></span></span> = (<span id="labHudV2">-1, 1</span>)</span>
+              <span class="hud-pill mono"><span class="dot" style="background:var(--gold)"></span><span class="m-math">x</span> = (<span id="labHudX">2, 2.5</span>)</span>
+              <span class="hud-pill mono" id="labHudDet">det(P) = 3</span>
+            </div>
+            <div class="warn-banner" id="labWarn">⚠ Wektory nowej bazy są prawie współliniowe (det P ≈ 0)!</div>
+            <div class="hud-bl mono" id="labHudBot">t = 0% — Widok bazy kanonicznej B<sub>k</sub></div>
+            <div class="hud-br">Przeciągaj: x, e₁′, e₂′</div>
+          </div>
+        </div>
+
+        <div class="card" style="gap:10px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button class="btn primary" id="labPlayBtn" type="button">▶ Odtwórz</button>
+              <button class="btn" id="labResetBtn" type="button">↺ Reset</button>
+            </div>
+            <div class="chip-row" id="labSpeedChips">
+              <button class="chip mono" data-spd="0.25" type="button">0.25×</button>
+              <button class="chip mono" data-spd="0.5" type="button">0.5×</button>
+              <button class="chip mono active" data-spd="1" type="button">1×</button>
+              <button class="chip mono" data-spd="2" type="button">2×</button>
+            </div>
+          </div>
+
+          <div id="labSliderMount"></div>
+
+          <!-- Sub-mode A quick buttons -->
+          <div id="labBasisControls" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; border-top:1px solid var(--border); padding-top:8px;">
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button class="btn primary" id="labSeeBBtn" type="button">👁 Zobacz oczami bazy B (× P<sup>−1</sup>)</button>
+              <button class="btn e1" id="labSeeBkBtn" type="button">👁 Widok bazy kanonicznej B<sub>k</sub></button>
+            </div>
+            <label class="chk"><input type="checkbox" id="labChkGhost" checked /> Duch <span class="m-math">[x]<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub></span></label>
+          </div>
+
+          <!-- Sub-mode B quick buttons -->
+          <div id="labTripControls" class="hidden" style="display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--border); padding-top:8px;">
+            <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:space-between;">
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <button class="btn" id="labTripS0" type="button">Krok 0 (Start)</button>
+                <button class="btn primary" id="labTripS1" type="button">Krok 1 (P<sup>−1</sup>)</button>
+                <button class="btn violet" id="labTripS2" type="button">Krok 2 (M<sub>B</sub>(f))</button>
+                <button class="btn e1" id="labTripS3" type="button">Krok 3 (P)</button>
+              </div>
+              <button class="btn gold" id="labTripDir" type="button">⚡ Bezpośrednio M<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub>(f)</button>
+            </div>
+            <label class="chk" style="color:#fecaca;">
+              <input type="checkbox" id="labChkTrap" />
+              <span>⚠ Pokaż pułapkę: wrzucenie <span class="m-math">[x]<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub></span> prosto do <span class="m-math">M<sub>B</sub>(f)</span></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: CONTROLS & LIVE NUMBERS -->
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <!-- Explicit clarification for Sub-mode A -->
+        <div class="callout cyan" id="labBasisNote" style="font-size:0.83rem;">
+          <strong>To NIE jest przekształcenie liniowe przestrzeni</strong> — nic tu nie rozciąga ani nie obraca przestrzeni ani samego wektora <span class="m-math c-gold">x</span>. Zmieniamy wyłącznie układ odniesienia (bazę <span class="m-math">B<sub>k</sub> ↔ B</span>), czyli jednostkę i osie <span class="m-math">(e<span class="sub-prime"><sup>′</sup><sub>1</sub></span>, e<span class="sub-prime"><sup>′</sup><sub>2</sub></span>)</span>, w których zapisujemy ten sam wektor.
+        </div>
+
+        <!-- Presets -->
+        <div class="card">
+          <div class="card-title"><span id="labPresetTitle">Wybierz bazę B (presety)</span></div>
+          <div class="chip-row" id="labBasisPresets">
+            <button class="chip" data-np="ruler" type="button">Linijka ×2 (m vs cm)</button>
+            <button class="chip active" data-np="oblique" type="button">Skośna baza</button>
+            <button class="chip" data-np="rot45" type="button">Obrót o 45° (ortonorm.)</button>
+            <button class="chip" data-np="reflect" type="button">Odbicie (det P &lt; 0)</button>
+            <button class="chip" data-np="custom" type="button">Własna baza</button>
+          </div>
+          <div class="chip-row hidden" id="labTripPresets">
+            <button class="chip active" data-tp="flatten" type="button">Spłaszczenie (Zad. 10 w 2D!)</button>
+            <button class="chip" data-tp="diag" type="button">Skalowanie w bazie B (Diagonalizacja!)</button>
+            <button class="chip" data-tp="shearB" type="button">Ścinanie w bazie B</button>
+            <button class="chip" data-tp="rotB" type="button">Obrót 90° w bazie B</button>
+          </div>
+        </div>
+
+        <!-- P & P^-1 -->
+        <div class="card">
+          <div class="card-title"><span>Macierz przejścia P i odwrotna P<sup>−1</sup></span><span class="mono c-cyan" id="labDetP">det(P) = 3</span></div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-around; gap:10px;">
+            <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
+              <span class="m-math" style="font-size:0.78rem;">P = [ <span class="c-e1">e<span class="sub-prime"><sup>′</sup><sub>1</sub></span></span> | <span class="c-e2">e<span class="sub-prime"><sup>′</sup><sub>2</sub></span></span> ]</span>
+              <div class="mat m2">
+                <input class="mat-inp c1 mono" id="lp00" type="number" step="0.5" value="2" />
+                <input class="mat-inp c2 mono" id="lp01" type="number" step="0.5" value="-1" />
+                <input class="mat-inp c1 mono" id="lp10" type="number" step="0.5" value="1" />
+                <input class="mat-inp c2 mono" id="lp11" type="number" step="0.5" value="1" />
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
+              <span class="m-math" style="font-size:0.78rem;">P<sup>−1</sup> (B<sub>k</sub> → B)</span>
+              <div class="mat m2 mono" id="labPinvMat"><span>0.33</span><span>0.33</span><span>-0.33</span><span>0.67</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-mode A Right Panel -->
+        <div id="labBasisRight" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="card">
+            <div class="card-title"><span>Współrzędne i kombinacja liniowa</span></div>
+            <div class="step-row"><span><span class="m-math">[x]<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub></span> (baza kanoniczna)</span><strong class="mono c-gold" id="labXBk">(2, 2.5)</strong></div>
+            <div class="step-row"><span><span class="m-math">[x]<sub>B</sub> = P<sup>−1</sup> · [x]<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub></span></span><strong class="mono c-cyan" id="labXB">(1.5, 1)</strong></div>
+            <div class="callout e1 mono" style="font-size:0.82rem;" id="labComboLine"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>Długość fizyczna vs Pitagoras ze współrzędnych</span></div>
+            <div class="step-row"><span>‖x‖ fizyczna (w <span class="m-math">B<sub>k</sub></span>)</span><strong class="mono c-gold" id="labLenBk">3.20</strong></div>
+            <div class="step-row"><span>√(α² + β²) w bazie <span class="m-math">B</span></span><strong class="mono c-cyan" id="labLenB">1.80</strong></div>
+            <div class="step-row"><span>Baza ortonormalna (Pitagoras bez zmian)</span><span class="yn-pill no" id="labOrthoPill">NIE</span></div>
+          </div>
+        </div>
+
+        <!-- Sub-mode B Right Panel -->
+        <div id="labTripRight" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="card">
+            <div class="card-title"><span>Diagram Przemienny (kliknij strzałkę!)</span><span class="mono c-gold" id="labDiagLbl">Start</span></div>
+            <!-- SVG Commutative Diagram — ZERO UNDERSCORES, pure <tspan> double subscripts -->
+            <svg class="diagram-svg" viewBox="0 0 360 166" aria-label="Diagram przemienny zmiany bazy">
+              <defs>
+                <marker id="mGold" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,1 L8,4 L0,7 Z" fill="#facc15"/></marker>
+                <marker id="mCyan" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,1 L8,4 L0,7 Z" fill="#22d3ee"/></marker>
+                <marker id="mViol" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,1 L8,4 L0,7 Z" fill="#a78bfa"/></marker>
+                <marker id="mGrn" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,1 L8,4 L0,7 Z" fill="#4ade80"/></marker>
+              </defs>
+
+              <!-- Top arrow: Direct M_{Bk}(f) = P · M_B(f) · P^{-1} -->
+              <g class="diag-click" id="svgDir">
+                <line x1="94" y1="36" x2="258" y2="36" stroke="#facc15" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#mGold)"/>
+                <text x="180" y="21" fill="#facc15" font-size="11.5" font-weight="800" text-anchor="middle" font-family="ui-monospace, monospace">
+                  M<tspan dy="3" font-size="8.5">B</tspan><tspan dy="2" font-size="6.8">k</tspan><tspan dy="-5" font-size="11.5">(f) = P · M</tspan><tspan dy="3" font-size="8.5">B</tspan><tspan dy="-3" font-size="11.5">(f) · P</tspan><tspan dy="-4" font-size="8.5">−1</tspan>
+                </text>
+              </g>
+
+              <!-- Left down arrow: P^{-1} -->
+              <g class="diag-click" id="svgS1">
+                <line x1="56" y1="56" x2="56" y2="110" stroke="#22d3ee" stroke-width="2.6" marker-end="url(#mCyan)"/>
+                <text x="25" y="88" fill="#22d3ee" font-size="12" font-weight="800" text-anchor="middle" font-family="ui-monospace, monospace">
+                  P<tspan dy="-4" font-size="8.5">−1</tspan>
+                </text>
+              </g>
+
+              <!-- Bottom arrow: 2. M_B(f) -->
+              <g class="diag-click" id="svgS2">
+                <line x1="94" y1="132" x2="258" y2="132" stroke="#a78bfa" stroke-width="2.6" marker-end="url(#mViol)"/>
+                <text x="180" y="152" fill="#a78bfa" font-size="12" font-weight="800" text-anchor="middle" font-family="ui-monospace, monospace">
+                  2. M<tspan dy="3" font-size="8.5">B</tspan><tspan dy="-3" font-size="12">(f)</tspan>
+                </text>
+              </g>
+
+              <!-- Right up arrow: P -->
+              <g class="diag-click" id="svgS3">
+                <line x1="304" y1="112" x2="304" y2="58" stroke="#4ade80" stroke-width="2.6" marker-end="url(#mGrn)"/>
+                <text x="330" y="88" fill="#4ade80" font-size="12" font-weight="800" text-anchor="middle" font-family="ui-monospace, monospace">P</text>
+              </g>
+
+              <!-- 4 Nodes -->
+              <rect x="24" y="17" width="64" height="36" rx="8" fill="#0b1526" stroke="#22d3ee" stroke-width="2"/>
+              <text x="56" y="40" fill="#f8fafc" font-size="13.5" font-weight="800" text-anchor="middle" font-family="ui-monospace, monospace">B<tspan dy="3" font-size="9.5">k</tspan></text>
+
+              <rect x="272" y="17" width="64" height="36" rx="8" fill="#0b1526" stroke="#22d3ee" stroke-width="2"/>
+              <text x="304" y="40" fill="#f8fafc" font-size="13.5" font-weight="800" text-anchor="middle" font-family="ui-monospace, monospace">B<tspan dy="3" font-size="9.5">k</tspan></text>
+
+              <rect x="24" y="114" width="64" height="36" rx="8" fill="#0b1526" stroke="#4ade80" stroke-width="2"/>
+              <text x="56" y="137" fill="#f8fafc" font-size="13.5" font-weight="800" text-anchor="middle" font-family="ui-monospace, monospace">B</text>
+
+              <rect x="272" y="114" width="64" height="36" rx="8" fill="#0b1526" stroke="#a78bfa" stroke-width="2"/>
+              <text x="304" y="137" fill="#f8fafc" font-size="13.5" font-weight="800" text-anchor="middle" font-family="ui-monospace, monospace">B</text>
+            </svg>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>Ślad wektora krok po kroku</span></div>
+            <div class="step-row" id="ltRow1"><span>1) <span class="m-math">[x]<sub>B</sub> = P<sup>−1</sup> · [x]<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub></span></span><strong class="mono c-cyan" id="ltVal1"></strong></div>
+            <div class="step-row" id="ltRow2"><span>2) <span class="m-math">[f(x)]<sub>B</sub> = M<sub>B</sub>(f) · [x]<sub>B</sub></span></span><strong class="mono c-violet" id="ltVal2"></strong></div>
+            <div class="step-row" id="ltRow3"><span>3) <span class="m-math">[f(x)]<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub> = P · [f(x)]<sub>B</sub></span></span><strong class="mono c-e1" id="ltVal3"></strong></div>
+            <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.79rem; padding-top:4px;">
+              <span class="m-math c-gold">M<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub>(f) = P · M<sub>B</sub>(f) · P<sup>−1</sup> =</span>
+              <div class="mat m2 mono" id="labMbkMat"></div>
+            </div>
+            <div class="callout e2 hidden" id="labTrapWarn">
+              <div class="callout-title">⚠ Dlaczego czerwony wektor jest BŁĘDNY?</div>
+              Wrzucając <span class="m-math">[x]<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub></span> prosto do <span class="m-math">M<sub>B</sub>(f)</span>, pomijasz tłumaczenie <span class="m-math">P<sup>−1</sup></span> i <span class="m-math">P</span> — liczysz obraz zupełnie innego wektora i zostajesz w złej bazie!
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chap-footer">
+      <button class="btn" data-goto="1" type="button">← Poprzedni: 1. Intuicja</button>
+      <button class="btn primary" data-goto="3" type="button">Następny rozdział: 3. Diagonalizacja →</button>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       CHAPTER 3: ZMIANA BAZY VS DIAGONALIZACJA (A = P · D · P⁻¹)
+       ===================================================================== -->
+  <section class="chapter" id="ch-3">
+    <div class="chap-head">
+      <div class="chap-kicker">Rozdział 3 z 5 · Wielkie Połączenie</div>
+      <h1>Zmiana bazy vs Diagonalizacja (<span class="m-math c-gold">A = P · D · P<sup>−1</sup></span>)</h1>
+      <p>Diagonalizacja to ten sam mechanizm zmiany bazy co w Zadaniu 10 — tylko wektory nowej bazy <span class="m-math c-e1">B = (e<span class="sub-prime"><sup>′</sup><sub>1</sub></span>, e<span class="sub-prime"><sup>′</sup><sub>2</sub></span>)</span> są dobrane tak sprytnie, że są wektorami własnymi.</p>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card">
+        <div class="card-title"><span>Porównanie: Zwykła zmiana bazy vs Diagonalizacja</span></div>
+        <div style="overflow-x:auto;">
+          <table class="cmp-table">
+            <thead>
+              <tr>
+                <th>Cecha</th>
+                <th class="c-cyan">Zwykła zmiana bazy (Zadanie 10)</th>
+                <th class="c-e1">Diagonalizacja (idealna baza)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Wzór</strong></td>
+                <td><span class="m-math">M<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub>(f) = P · M<sub>B</sub>(f) · P<sup>−1</sup></span></td>
+                <td><span class="m-math c-gold">A = P · D · P<sup>−1</sup></span></td>
+              </tr>
+              <tr>
+                <td><strong>Kolumny macierzy P</strong></td>
+                <td>Dowolna baza <span class="m-math">B = (e<span class="sub-prime"><sup>′</sup><sub>1</sub></span>, e<span class="sub-prime"><sup>′</sup><sub>2</sub></span>)</span></td>
+                <td>Baza złożona z <strong>wektorów własnych</strong> macierzy <span class="m-math">A</span></td>
+              </tr>
+              <tr>
+                <td><strong>Macierz w środku</strong></td>
+                <td>Pełna macierz <span class="m-math c-violet">M<sub>B</sub>(f)</span> (miesza składniki)</td>
+                <td>Czysta macierz diagonalna <span class="m-math c-e1">D</span> (same <span class="m-math">λ</span> na przekątnej)</td>
+              </tr>
+              <tr>
+                <td><strong>Kiedy istnieje?</strong></td>
+                <td>Zawsze, gdy <span class="m-math">det(P) ≠ 0</span></td>
+                <td>Tylko gdy istnieje pełna baza wektorów własnych</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Kombinacja liniowa w 3 krokach na przykładzie A = [[2,1],[1,2]]</span></div>
+        <div class="grid-2">
+          <div class="callout e1">
+            <div class="callout-title">Rozłożenie kombinacji liniowej</div>
+            Dla <span class="m-math">e<span class="sub-prime"><sup>′</sup><sub>1</sub></span> = (1, 1)<sup>T</sup></span> (<span class="m-math">λ<sub>1</sub> = 3</span>) i <span class="m-math">e<span class="sub-prime"><sup>′</sup><sub>2</sub></span> = (1, −1)<sup>T</sup></span> (<span class="m-math">λ<sub>2</sub> = 1</span>) zapisujemy wektor <span class="m-math c-gold">x = (5, 1)<sup>T</sup></span> jako:<br/>
+            <span class="m-math">x = 3·e<span class="sub-prime"><sup>′</sup><sub>1</sub></span> + 2·e<span class="sub-prime"><sup>′</sup><sub>2</sub></span></span> &nbsp;⇒&nbsp; <span class="m-math">f(x) = (3·3)e<span class="sub-prime"><sup>′</sup><sub>1</sub></span> + (1·2)e<span class="sub-prime"><sup>′</sup><sub>2</sub></span> = (11, 7)<sup>T</sup></span>.
+          </div>
+          <div class="callout e2">
+            <div class="callout-title">Izomorfizm (det ≠ 0) ≠ Diagonalizowalność!</div>
+            <strong>Ścinanie</strong> <span class="m-math">[[1, 1], [0, 1]]</span> oraz <strong>obrót 90°</strong> <span class="m-math">[[0, −1], [1, 0]]</span> mają <span class="m-math">det = 1 ≠ 0</span> (są izomorfizmami!), ale <strong>nie są diagonalizowalne nad ℝ</strong> — brakuje im pełnej bazy rzeczywistych wektorów własnych.
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive A^k Calculator (k = 1..20) -->
+      <div class="card">
+        <div class="card-title"><span>Interaktywny kalkulator potęgi <span class="m-math">A<sup>k</sup> = P · D<sup>k</sup> · P<sup>−1</sup></span></span><span class="m-math c-gold">k = 1..20</span></div>
+        <div class="grid-2" style="align-items:start;">
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div id="diagKSliderMount"></div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:0.86rem;">
+              <span>Wektor <span class="m-math c-gold">x</span> =</span>
+              <div class="mat v1">
+                <input class="mat-inp mono" id="diagX1" type="number" step="1" value="5" />
+                <input class="mat-inp mono" id="diagX2" type="number" step="1" value="1" />
+              </div>
+              <span class="c-muted" style="font-size:0.78rem;">(<span class="m-math">e<span class="sub-prime"><sup>′</sup><sub>1</sub></span> = [1,1]<sup>T</sup></span>, <span class="m-math">e<span class="sub-prime"><sup>′</sup><sub>2</sub></span> = [1,−1]<sup>T</sup></span>)</span>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center;" id="diagMatRow"></div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;" id="diagCalcSteps"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chap-footer">
+      <button class="btn" data-goto="2" type="button">← Poprzedni: 2. Animacja ℝ²</button>
+      <button class="btn primary" data-goto="4" type="button">Następny rozdział: 4. Zadanie 10 (ℝ³) →</button>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       CHAPTER 4: ZADANIE 10 W ℝ³ — ROZPRACOWANIE KROK PO KROKU
+       ===================================================================== -->
+  <section class="chapter" id="ch-4">
+    <div class="chap-head">
+      <div class="chap-kicker">Rozdział 4 z 5 · Zastosowanie w ℝ³</div>
+      <h1>Zadanie 10 w ℝ³ — Rozpracowanie krok po kroku</h1>
+      <p>Wszystkie podpunkty (a), (b) i (c) rozwiązane czysto i bez podłóg, z interaktywnym 5-sekundowym testem kontrolnym na <span class="m-math c-e1">v<sub>1</sub></span>.</p>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <!-- Bridging note -->
+      <div class="callout cyan" style="font-size:0.86rem;">
+        <strong>Łącznik oznaczeń:</strong> W tym konkretnym zadaniu wektory nowej bazy nazywają się <span class="m-math c-e1">v<sub>1</sub>, v<sub>2</sub>, v<sub>3</sub></span> — to dokładne odpowiedniki naszych <span class="m-math c-e1">e<span class="sub-prime"><sup>′</sup><sub>1</sub></span>, e<span class="sub-prime"><sup>′</sup><sub>2</sub></span>, e<span class="sub-prime"><sup>′</sup><sub>3</sub></span></span> w ℝ³.
+      </div>
+
+      <!-- Statement -->
+      <div class="card">
+        <div class="card-title"><span>Treść zadania 10</span></div>
+        <p>Rozważmy bazę <span class="m-math">B = (v<sub>1</sub>, v<sub>2</sub>, v<sub>3</sub>)</span> przestrzeni wektorowej <span class="m-math">ℝ³</span> oraz endomorfizm <span class="m-math">f</span>, taki że <span class="m-math">f(v<sub>1</sub>) = v<sub>2</sub> − v<sub>3</sub></span>, <span class="m-math">f(v<sub>2</sub>) = v<sub>1</sub> − v<sub>2</sub></span>, <span class="m-math">f(v<sub>3</sub>) = v<sub>3</sub> − v<sub>1</sub></span>.</p>
+        <p><strong>(a)</strong> Wyznacz macierz <span class="m-math">M<sub>B</sub>(f)</span> i na jej podstawie sprawdź, czy <span class="m-math">f</span> jest izomorfizmem.<br/>
+        <strong>(b)</strong> Wyznacz bazę <span class="m-math">B</span>, jeżeli wiadomo, że macierz przejścia z bazy kanonicznej <span class="m-math">B<sub>k</sub></span> do bazy <span class="m-math">B</span> ma postać
+        <span class="mat m3 mono" style="margin:4px 6px; font-size:0.8rem;"><span>0</span><span>-1</span><span>1</span><span>0</span><span>0</span><span>-1</span><span>-1</span><span>1</span><span>1</span></span>.<br/>
+        <strong>(c)</strong> Wyznacz wartość <span class="m-math c-gold">f(0, 1, 2)</span> dwoma sposobami: korzystając z macierzy <span class="m-math">M<sub>B</sub>(f)</span> oraz z macierzy <span class="m-math">M<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub>(f)</span>.</p>
+      </div>
+
+      <!-- Part (a) -->
+      <div class="card">
+        <div class="card-title"><span>Podpunkt (a) — Macierz <span class="m-math">M<sub>B</sub>(f)</span> i sprawdzenie izomorfizmu</span></div>
+        <div class="math-row">
+          <span class="m-math c-violet">M<sub>B</sub>(f) =</span>
+          <div class="mat m3">
+            <span>0</span><span>1</span><span>-1</span>
+            <span>1</span><span>-1</span><span>0</span>
+            <span>-1</span><span>0</span><span>1</span>
+          </div>
+          <span>&nbsp;⇒&nbsp; <strong class="c-e2">det = 0</strong>, &nbsp; <strong class="c-cyan">rz = 2</strong>, &nbsp; <span class="m-math">dim(im f) = 2</span>, &nbsp; <span class="m-math c-e2">dim(ker f) = 1</span></span>
+        </div>
+        <p>Suma kolumn daje zero (<span class="m-math">f(v<sub>1</sub> + v<sub>2</sub> + v<sub>3</sub>) = 0</span>), więc <span class="m-math">f</span> spłaszcza ℝ³ na płaszczyznę — <strong>nie jest izomorfizmem</strong> (ani monomorfizmem, ani epimorfizmem).</p>
+      </div>
+
+      <!-- Part (b) + Interactive 5-second test -->
+      <div class="card">
+        <div class="card-title"><span>Podpunkt (b) — Wyznaczenie bazy B i 5-sekundowy test na <span class="m-math">v<sub>1</sub></span></span></div>
+        <p>W standardowej konwencji kolumny macierzy przejścia <span class="m-math c-cyan">P</span> to wektory nowej bazy <span class="m-math">B</span> w bazie kanonicznej:</p>
+        <div class="callout e1 mono" style="font-size:0.88rem;">
+          B = ( (0, 0, −1), &nbsp; (−1, 0, 1), &nbsp; (1, −1, 1) )
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <strong style="font-size:0.84rem;">Interaktywny 5-sekundowy test kontrolny na <span class="m-math">v<sub>1</sub> = (0, 0, −1)<sup>T</sup></span>:</strong>
+          <button class="btn e2" id="testPBtn" type="button">Sprawdź P · v<sub>1</sub></button>
+          <button class="btn e1" id="testPinvBtn" type="button">Sprawdź P<sup>−1</sup> · v<sub>1</sub></button>
+        </div>
+        <div class="callout cyan mono" id="testV1Result" style="font-size:0.83rem;">
+          Kliknij przycisk powyżej, aby sprawdzić, która macierz wysyła v<sub>1</sub> na (1, 0, 0)<sup>T</sup>.
+        </div>
+      </div>
+
+      <!-- Part (c) -->
+      <div class="card">
+        <div class="card-title"><span>Podpunkt (c) — Wartość <span class="m-math">f(0, 1, 2)</span> dwoma sposobami</span></div>
+        <details class="acc">
+          <summary>📐 Rozwiń: Wyznaczenie P<sup>−1</sup> eliminacją Gaussa-Jordana <span>▼</span></summary>
+          <div class="math-row" style="margin-top:6px;">
+            <span class="m-math c-cyan">P<sup>−1</sup> =</span>
+            <div class="mat m3">
+              <span>-1</span><span>-2</span><span>-1</span>
+              <span>-1</span><span>-1</span><span>0</span>
+              <span>0</span><span>-1</span><span>0</span>
+            </div>
+            <span class="c-muted" style="font-family:system-ui,sans-serif; font-size:0.82rem;">(Kontrola: <span class="m-math">P · P<sup>−1</sup> = I<sub>3</sub></span>)</span>
+          </div>
+        </details>
+
+        <div class="grid-2">
+          <div class="callout cyan">
+            <div class="callout-title">Sposób 1: Przez <span class="m-math">M<sub>B</sub>(f)</span> (ścieżka <span class="m-math">P<sup>−1</sup> → M<sub>B</sub>(f) → P</span>)</div>
+            <div class="mono" style="font-size:0.82rem; display:flex; flex-direction:column; gap:6px;">
+              <div>1) <span class="m-math">[x]<sub>B</sub> = P<sup>−1</sup> · (0, 1, 2)<sup>T</sup> = <strong>(−4, −1, −1)<sup>T</sup></strong></span></div>
+              <div>2) <span class="m-math">[f(x)]<sub>B</sub> = M<sub>B</sub>(f) · (−4, −1, −1)<sup>T</sup> = <strong>(0, −3, 3)<sup>T</sup></strong></span></div>
+              <div>3) <span class="m-math">[f(x)]<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub> = P · (0, −3, 3)<sup>T</sup> = <strong class="c-gold">(6, −3, 0)<sup>T</sup></strong></span></div>
+            </div>
+          </div>
+
+          <div class="callout e1">
+            <div class="callout-title">Sposób 2: Bezpośrednio przez <span class="m-math">M<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub>(f) = P · M<sub>B</sub>(f) · P<sup>−1</sup></span></div>
+            <div class="mono" style="font-size:0.82rem; display:flex; flex-direction:column; gap:6px;">
+              <div>Pośrednio: <span class="m-math">P · M<sub>B</sub>(f) = [[−2,1,1], [1,0,−1], [0,−2,2]]</span></div>
+              <div><span class="m-math">M<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub>(f) = [[1,2,2], [−1,−1,−1], [2,0,0]]</span> (tr=0, det=0 ✓)</div>
+              <div><span class="m-math">M<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub>(f) · (0, 1, 2)<sup>T</sup> = <strong class="c-gold">(6, −3, 0)<sup>T</sup></strong></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout gold" style="text-align:center; font-size:1rem;">
+          <strong>Wynik końcowy (oba sposoby zgodne): &nbsp; <span class="m-math">f(0, 1, 2) = (6, −3, 0)</span></strong>
+        </div>
+
+        <details class="acc">
+          <summary>⚠ Tabela porównawcza dwóch konwencji macierzy przejścia <span>▼</span></summary>
+          <table class="cmp-table" style="margin-top:6px;">
+            <thead>
+              <tr><th>Element</th><th>Konwencja 1 (standardowa)</th><th>Konwencja 2 (odwrotna)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Jak działa <span class="m-math">P</span></td><td><span class="m-math">[x]<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub> = P · [x]<sub>B</sub></span></td><td><span class="m-math">[x]<sub>B</sub> = P · [x]<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub></span></td></tr>
+              <tr><td>Wektory bazy <span class="m-math">B</span></td><td>kolumny <span class="m-math">P</span></td><td>kolumny <span class="m-math">P<sup>−1</sup></span></td></tr>
+              <tr><td>Wzór na <span class="m-math">M<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub>(f)</span></td><td><span class="m-math">P · M<sub>B</sub>(f) · P<sup>−1</sup></span></td><td><span class="m-math">P<sup>−1</sup> · M<sub>B</sub>(f) · P</span></td></tr>
+              <tr><td>Wynik <span class="m-math">f(0, 1, 2)</span></td><td><span class="m-math c-gold">(6, −3, 0)</span></td><td><span class="m-math">(−3, 2, −3)</span></td></tr>
+            </tbody>
+          </table>
+        </details>
+      </div>
+    </div>
+
+    <div class="chap-footer">
+      <button class="btn" data-goto="3" type="button">← Poprzedni: 3. Diagonalizacja</button>
+      <button class="btn primary" data-goto="5" type="button">Następny rozdział: 5. Ściąga i Quiz →</button>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       CHAPTER 5: ŚCIĄGA PRZED KOLOKWIUM I MINI-QUIZ
+       ===================================================================== -->
+  <section class="chapter" id="ch-5">
+    <div class="chap-head">
+      <div class="chap-kicker">Rozdział 5 z 5 · Utrwalenie</div>
+      <h1>Ściąga przed Kolokwium &amp; Mini-Quiz</h1>
+      <p>Sześć żelaznych zasad oraz 5 szybkich pytań sprawdzających wszystkie najczęstsze pułapki.</p>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card">
+        <div class="card-title"><span>6 żelaznych zasad</span></div>
+        <div class="grid-2">
+          <div class="callout cyan"><strong>1. Nawiasy okrągłe dla bazy:</strong> pisz <span class="m-math">B = (e<span class="sub-prime"><sup>′</sup><sub>1</sub></span>, e<span class="sub-prime"><sup>′</sup><sub>2</sub></span>)</span>, bo w bazie liczy się kolejność wektorów.</div>
+          <div class="callout cyan"><strong>2. Mnożenie od prawej do lewej:</strong> w <span class="m-math">P · M<sub>B</sub>(f) · P<sup>−1</sup> · [x]<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub></span> pierwsza działa macierz <span class="m-math">P<sup>−1</sup></span>.</div>
+          <div class="callout e1"><strong>3. 5-sekundowy test na <span class="m-math">e<span class="sub-prime"><sup>′</sup><sub>1</sub></span></span> / <span class="m-math">v<sub>1</sub></span>:</strong> macierz z Kroku 1 musi wysłać pierwszy wektor bazy <span class="m-math">B</span> na <span class="m-math">(1, 0, …)<sup>T</sup></span>.</div>
+          <div class="callout e1"><strong>4. Kontrola niezmienników:</strong> <span class="m-math">M<sub>B</sub>(f)</span> i <span class="m-math">M<sub class="sub-outer">B<sub class="sub-inner">k</sub></sub>(f)</span> muszą mieć identyczny ślad (<span class="m-math">tr</span>) i wyznacznik (<span class="m-math">det</span>).</div>
+          <div class="callout gold"><strong>5. Goły wektor bez indeksu = <span class="m-math">B<sub>k</sub></span>:</strong> zapis <span class="m-math">f(0, 1, 2)</span> zawsze dotyczy zwykłych współrzędnych w <span class="m-math">B<sub>k</sub></span>.</div>
+          <div class="callout gold"><strong>6. Krok pośredni przy 3 macierzach:</strong> policz osobno <span class="m-math">P · M<sub>B</sub>(f)</span> zanim pomnożysz z prawej przez <span class="m-math">P<sup>−1</sup></span>.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Mini-Quiz (5 pytań)</span>
+          <span class="mono c-gold" id="quizScore">Wynik: 0 / 5</span>
+        </div>
+        <div id="quizContainer" style="display:flex; flex-direction:column; gap:12px;"></div>
+        <div><button class="btn primary" id="quizResetBtn" type="button">↻ Rozwiąż jeszcze raz</button></div>
+      </div>
+    </div>
+
+    <div class="chap-footer">
+      <button class="btn" data-goto="4" type="button">← Poprzedni: 4. Zadanie 10 (ℝ³)</button>
+      <button class="btn e1" data-goto="1" type="button">↺ Wróć na początek kursu</button>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =======================================================================
+         MATH HELPERS
+         ======================================================================= */
+      const EPS = 1e-6;
+      const I2 = [[1, 0], [0, 1]];
+      const matClone = (A) => [[A[0][0], A[0][1]], [A[1][0], A[1][1]]];
+      const matMul = (A, B) => [
+        [A[0][0] * B[0][0] + A[0][1] * B[1][0], A[0][0] * B[0][1] + A[0][1] * B[1][1]],
+        [A[1][0] * B[0][0] + A[1][1] * B[1][0], A[1][0] * B[0][1] + A[1][1] * B[1][1]]
+      ];
+      const matVec = (A, v) => ({ x: A[0][0] * v.x + A[0][1] * v.y, y: A[1][0] * v.x + A[1][1] * v.y });
+      const matDet = (A) => A[0][0] * A[1][1] - A[0][1] * A[1][0];
+      const matInv = (A) => {
+        const d = matDet(A);
+        if (Math.abs(d) < EPS) return null;
+        return [[A[1][1] / d, -A[0][1] / d], [-A[1][0] / d, A[0][0] / d]];
+      };
+      const matLerp = (A, B, s) => [
+        [A[0][0] + (B[0][0] - A[0][0]) * s, A[0][1] + (B[0][1] - A[0][1]) * s],
+        [A[1][0] + (B[1][0] - A[1][0]) * s, A[1][1] + (B[1][1] - A[1][1]) * s]
+      ];
+      const ease = (x) => { const t = Math.max(0, Math.min(1, x)); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+      function fmt(n, d = 2) {
+        if (!Number.isFinite(n) || Math.abs(n) < 1e-6) return "0";
+        const f = Math.pow(10, d), r = Math.round(n * f) / f;
+        if (Math.abs(r) < 1e-6) return "0";
+        return Number.isInteger(r) ? String(r) : r.toFixed(d).replace(/\.?0+$/, "");
+      }
+      function fmtBig(n) {
+        if (!Number.isFinite(n)) return "∞";
+        if (Math.abs(n) >= 1e7) return n.toExponential(2).replace("e+", "·10^");
+        return fmt(n, 2);
+      }
+
+      /* =======================================================================
+         CANVAS MATH LABEL RENDERER (TRUE SUBSCRIPTS, DOUBLE SUBSCRIPTS, PRIMES)
+         Zero underscores anywhere on canvas!
+         ======================================================================= */
+      function drawMathLabel(ctx, parts, x, y, opts = {}) {
+        const dpr = opts.dpr || 1;
+        const size = (opts.size || 13) * dpr;
+        const align = opts.align || "center";
+        const defaultColor = opts.color || "#f1f5f9";
+        const fontFam = "ui-monospace, SFMono-Regular, Menlo, monospace";
+
+        ctx.save();
+        ctx.textBaseline = "middle";
+        ctx.lineJoin = "round";
+
+        // Measure total width first
+        const measured = parts.map((p) => {
+          const weight = p.bold !== false ? "700" : "600";
+          const style = p.italic ? "italic " : "";
+          const fMain = `${style}${weight} ${Math.round(size)}px ${fontFam}`;
+          const fSub = `${weight} ${Math.round(size * 0.7)}px ${fontFam}`;
+          const fSub2 = `${weight} ${Math.round(size * 0.54)}px ${fontFam}`;
+          const fSup = `${weight} ${Math.round(size * 0.74)}px ${fontFam}`;
+
+          ctx.font = fMain;
+          const wMain = p.text ? ctx.measureText(p.text).width : 0;
+          ctx.font = fSub;
+          const wSub = p.sub ? ctx.measureText(p.sub).width : 0;
+          ctx.font = fSub2;
+          const wSub2 = p.sub2 ? ctx.measureText(p.sub2).width : 0;
+          ctx.font = fSup;
+          const wSup = p.sup ? ctx.measureText(p.sup).width : 0;
+
+          const wScript = p.sub && p.sup && !p.sub2 ? Math.max(wSub, wSup) : (wSub + wSub2 + wSup);
+          return { p, fMain, fSub, fSub2, fSup, wMain, wSub, wSub2, wSup, wTotal: wMain + wScript };
+        });
+
+        const totalW = measured.reduce((acc, m) => acc + m.wTotal, 0);
+        let curX = align === "center" ? x - totalW / 2 : (align === "right" ? x - totalW : x);
+
+        measured.forEach((m) => {
+          const col = m.p.color || defaultColor;
+          ctx.fillStyle = col;
+          ctx.strokeStyle = "rgba(6, 9, 15, 0.94)";
+          ctx.lineWidth = 3.6 * dpr;
+          ctx.textAlign = "left";
+
+          if (m.p.text) {
+            ctx.font = m.fMain;
+            ctx.strokeText(m.p.text, curX, y);
+            ctx.fillText(m.p.text, curX, y);
+            curX += m.wMain;
+          }
+
+          if (m.p.sub && m.p.sup && !m.p.sub2) {
+            // Stacked subscript + superscript/prime (e.g. e₁')
+            ctx.font = m.fSub;
+            ctx.strokeText(m.p.sub, curX, y + size * 0.28);
+            ctx.fillText(m.p.sub, curX, y + size * 0.28);
+            ctx.font = m.fSup;
+            ctx.strokeText(m.p.sup, curX, y - size * 0.32);
+            ctx.fillText(m.p.sup, curX, y - size * 0.32);
+            curX += Math.max(m.wSub, m.wSup);
+          } else {
+            if (m.p.sub) {
+              ctx.font = m.fSub;
+              ctx.strokeText(m.p.sub, curX, y + size * 0.26);
+              ctx.fillText(m.p.sub, curX, y + size * 0.26);
+              curX += m.wSub;
+            }
+            if (m.p.sub2) {
+              ctx.font = m.fSub2;
+              ctx.strokeText(m.p.sub2, curX, y + size * 0.42);
+              ctx.fillText(m.p.sub2, curX, y + size * 0.42);
+              curX += m.wSub2;
+            }
+            if (m.p.sup) {
+              ctx.font = m.fSup;
+              ctx.strokeText(m.p.sup, curX, y - size * 0.32);
+              ctx.fillText(m.p.sup, curX, y - size * 0.32);
+              curX += m.wSup;
+            }
+          }
+        });
+        ctx.restore();
+      }
+
+      /* =======================================================================
+         CUSTOM SLIDER (.cslider)
+         ======================================================================= */
+      function createCSlider({ label = "", min = 0, max = 1, step = 0.01, value = 0, snaps = [], formatVal = (v) => fmt(v, 2), onChange }) {
+        let cur = value, dragging = false, pid = null;
+        const wrap = document.createElement("div"); wrap.className = "cslider-wrap";
+        let snapBadge = null;
+        if (label) {
+          const head = document.createElement("div"); head.className = "cslider-head";
+          const sp = document.createElement("span"); sp.innerHTML = label;
+          snapBadge = document.createElement("span"); snapBadge.className = "cslider-snap"; snapBadge.textContent = "SNAP";
+          head.appendChild(sp); head.appendChild(snapBadge); wrap.appendChild(head);
+        }
+        const row = document.createElement("div"); row.className = "cslider-row";
+        const slider = document.createElement("div"); slider.className = "cslider"; slider.setAttribute("role", "slider"); slider.setAttribute("tabindex", "0");
+        const track = document.createElement("div"); track.className = "cslider-track";
+        const fill = document.createElement("div"); fill.className = "cslider-fill";
+        const ticks = document.createElement("div"); ticks.className = "cslider-ticks";
+        const thumb = document.createElement("div"); thumb.className = "cslider-thumb";
+
+        snaps.forEach((pt) => {
+          const tk = document.createElement("span");
+          tk.className = "cslider-tick " + (pt.major ? "major" : "minor");
+          tk.style.left = `${((pt.val - min) / (max - min)) * 100}%`;
+          ticks.appendChild(tk);
+        });
+        track.appendChild(fill); track.appendChild(ticks); track.appendChild(thumb);
+        slider.appendChild(track);
+        const valEl = document.createElement("div"); valEl.className = "cslider-val mono";
+        row.appendChild(slider); row.appendChild(valEl); wrap.appendChild(row);
+
+        function paint(v, snapped = false) {
+          const pct = ((Math.max(min, Math.min(max, v)) - min) / (max - min)) * 100;
+          fill.style.width = `${pct}%`; thumb.style.left = `${pct}%`;
+          valEl.textContent = formatVal(v);
+          slider.classList.toggle("snapped", snapped);
+          if (snapBadge) snapBadge.classList.toggle("lit", snapped);
+        }
+        function setFromX(cx, shiftKey) {
+          const rect = track.getBoundingClientRect(); if (rect.width <= 0) return;
+          const ratio = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
+          let raw = min + ratio * (max - min), snapped = false;
+          if (!shiftKey && snaps.length) {
+            let best = null, bd = Infinity;
+            for (const pt of snaps) { const d = Math.abs(raw - pt.val); if (d <= pt.tol && d < bd) { bd = d; best = pt; } }
+            if (best) { raw = best.val; snapped = true; }
+          }
+          if (!snapped) raw = Math.max(min, Math.min(max, Math.round(raw / step) * step));
+          cur = raw; paint(cur, snapped); onChange(cur);
+        }
+        const onMove = (e) => { if (dragging && (pid === null || e.pointerId === pid)) { e.preventDefault(); setFromX(e.clientX, e.shiftKey); } };
+        const onUp = () => {
+          if (!dragging) return;
+          dragging = false; pid = null; slider.classList.remove("dragging"); document.body.style.userSelect = "";
+          window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); window.removeEventListener("pointercancel", onUp);
+        };
+        slider.addEventListener("pointerdown", (e) => {
+          e.preventDefault(); dragging = true; pid = e.pointerId; slider.classList.add("dragging"); document.body.style.userSelect = "none";
+          try { slider.setPointerCapture(e.pointerId); } catch (_) {}
+          setFromX(e.clientX, e.shiftKey);
+          window.addEventListener("pointermove", onMove, { passive: false });
+          window.addEventListener("pointerup", onUp); window.addEventListener("pointercancel", onUp);
+        });
+        paint(cur, false);
+        return { el: wrap, setValue(v) { cur = v; paint(v, false); } };
+      }
+
+      /* =======================================================================
+         SHARED CANVAS PRIMITIVES
+         ======================================================================= */
+      function fitCanvasEl(canvas, box) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = box.clientWidth, h = box.clientHeight;
+        if (w <= 0 || h <= 0) return false;
+        const tw = Math.round(w * dpr), th = Math.round(h * dpr);
+        if (canvas.width !== tw || canvas.height !== th) { canvas.width = tw; canvas.height = th; }
+        return true;
+      }
+
+      function drawSegCtx(ctx, coord, x1, y1, x2, y2, color, lw, dash = null) {
+        const a = coord.toScreen(x1, y1), b = coord.toScreen(x2, y2);
+        ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+      }
+
+      function drawArrCtx(ctx, coord, x1, y1, x2, y2, color, lw, parts, dpr, dash = null) {
+        const s = coord.toScreen(x1, y1), e = coord.toScreen(x2, y2);
+        const dx = e.x - s.x, dy = e.y - s.y, len = Math.hypot(dx, dy);
+        ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = "round";
+        if (dash) ctx.setLineDash(dash);
+        if (len > 4 * dpr) {
+          const ang = Math.atan2(dy, dx), hd = Math.min(12 * dpr, len * 0.44);
+          ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(e.x - Math.cos(ang) * hd * 0.62, e.y - Math.sin(ang) * hd * 0.62); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(e.x, e.y);
+          ctx.lineTo(e.x - hd * Math.cos(ang - 0.48), e.y - hd * Math.sin(ang - 0.48));
+          ctx.lineTo(e.x - hd * Math.cos(ang + 0.48), e.y - hd * Math.sin(ang + 0.48));
+          ctx.closePath(); ctx.fill();
+        } else { ctx.beginPath(); ctx.arc(e.x, e.y, 3.5 * dpr, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+        if (parts) {
+          const ang = len > 4 * dpr ? Math.atan2(dy, dx) : -0.8;
+          drawMathLabel(ctx, parts, e.x + Math.cos(ang) * 18 * dpr, e.y + Math.sin(ang) * 18 * dpr, { dpr, size: 12.5, color });
+        }
+      }
+
+      function drawAxes(ctx, coord, dpr, topSafe = 46) {
+        const { w, h, cx, cy, scale } = coord;
+        const xMin = Math.floor(-cx / scale), xMax = Math.ceil((w - cx) / scale);
+        const yMin = Math.floor((cy - h) / scale), yMax = Math.ceil(cy / scale);
+        ctx.save();
+        for (let i = xMin; i <= xMax; i++) {
+          if (i === 0) continue;
+          const sx = cx + i * scale;
+          ctx.strokeStyle = "rgba(34, 211, 238, 0.13)"; ctx.lineWidth = 1 * dpr;
+          ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+        }
+        for (let j = yMin; j <= yMax; j++) {
+          if (j === 0) continue;
+          const sy = cy - j * scale;
+          ctx.strokeStyle = "rgba(34, 211, 238, 0.13)"; ctx.lineWidth = 1 * dpr;
+          ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+        }
+        ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 1.8 * dpr;
+        ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, h); ctx.lineTo(cx, 0); ctx.stroke();
+
+        const ah = 8 * dpr, aw = 4.5 * dpr; ctx.fillStyle = "#22d3ee";
+        ctx.beginPath(); ctx.moveTo(w - 2 * dpr, cy); ctx.lineTo(w - 2 * dpr - ah, cy - aw); ctx.lineTo(w - 2 * dpr - ah, cy + aw); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx, 2 * dpr); ctx.lineTo(cx - aw, 2 * dpr + ah); ctx.lineTo(cx + aw, 2 * dpr + ah); ctx.closePath(); ctx.fill();
+
+        if (topSafe > 0) {
+          ctx.font = `600 ${Math.round(11.5 * dpr)}px ui-monospace, monospace`; ctx.lineJoin = "round";
+          for (let i = xMin; i <= xMax; i++) {
+            if (i === 0) continue;
+            const sx = cx + i * scale; if (sx < 14 * dpr || sx > w - 30 * dpr) continue;
+            ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 1.3 * dpr;
+            ctx.beginPath(); ctx.moveTo(sx, cy - 4 * dpr); ctx.lineTo(sx, cy + 4 * dpr); ctx.stroke();
+            ctx.strokeStyle = "rgba(6, 9, 15, 0.94)"; ctx.lineWidth = 3.4 * dpr; ctx.fillStyle = "#94a3b8";
+            ctx.textAlign = "center"; ctx.textBaseline = "top";
+            ctx.strokeText(String(i), sx, cy + 6 * dpr); ctx.fillText(String(i), sx, cy + 6 * dpr);
+          }
+          for (let j = yMin; j <= yMax; j++) {
+            if (j === 0) continue;
+            const sy = cy - j * scale; if (sy < topSafe * dpr || sy > h - 14 * dpr) continue;
+            ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 1.3 * dpr;
+            ctx.beginPath(); ctx.moveTo(cx - 4 * dpr, sy); ctx.lineTo(cx + 4 * dpr, sy); ctx.stroke();
+            ctx.strokeStyle = "rgba(6, 9, 15, 0.94)"; ctx.lineWidth = 3.4 * dpr; ctx.fillStyle = "#94a3b8";
+            ctx.textAlign = "right"; ctx.textBaseline = "middle";
+            ctx.strokeText(String(j), cx - 7 * dpr, sy); ctx.fillText(String(j), cx - 7 * dpr, sy);
+          }
+          ctx.font = `italic 700 ${Math.round(15 * dpr)}px ui-serif, Georgia, serif`;
+          ctx.strokeStyle = "rgba(6, 9, 15, 0.95)"; ctx.lineWidth = 3.8 * dpr; ctx.fillStyle = "#22d3ee";
+          ctx.textAlign = "right"; ctx.textBaseline = "top";
+          ctx.strokeText("x", w - 11 * dpr, cy + 7 * dpr); ctx.fillText("x", w - 11 * dpr, cy + 7 * dpr);
+          ctx.textAlign = "left"; ctx.textBaseline = "top";
+          ctx.strokeText("y", cx + 11 * dpr, topSafe * dpr); ctx.fillText("y", cx + 11 * dpr, topSafe * dpr);
+        }
+        ctx.restore();
+      }
+
+      /* =======================================================================
+         CHAPTER NAVIGATION
+         ======================================================================= */
+      let activeCh = 1;
+      function goToChapter(n) {
+        activeCh = Number(n);
+        document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", Number(b.dataset.ch) === activeCh));
+        document.querySelectorAll(".chapter").forEach((c) => c.classList.remove("active"));
+        document.getElementById(`ch-${activeCh}`).classList.add("active");
+        document.getElementById("progressFill").style.width = `${(activeCh / 5) * 100}%`;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (activeCh === 2) requestAnimationFrame(() => { fitCanvasEl(labCanvas, labStage); labUpdateUI(); });
+      }
+      document.querySelectorAll(".nav-tab").forEach((b) => b.addEventListener("click", () => goToChapter(b.dataset.ch)));
+      document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => goToChapter(b.dataset.goto)));
+
+      /* =======================================================================
+         CHAPTER 1: 1D RULER SLIDER & 4 LOOPING MINI-ANIMATIONS
+         ======================================================================= */
+      const ruler1dSlider = createCSlider({
+        label: "Skala nowej miarki (P = ile cm ma 1 jednostka)", min: 1, max: 100, step: 1, value: 100,
+        snaps: [1, 10, 25, 50, 100].map((v) => ({ val: v, major: [1, 10, 50, 100].includes(v), tol: 3 })),
+        formatVal: (v) => `P = ${Math.round(v)}`,
+        onChange: (v) => updateRuler1d(Math.round(v))
+      });
+      document.getElementById("ruler1dMount").appendChild(ruler1dSlider.el);
+
+      function updateRuler1d(P) {
+        const cB = 300 / P;
+        document.getElementById("ruler1dOut").innerHTML = `Kij = <strong>300 cm</strong> · Wektor bazy: <span class="c-e1">×${P}</span> (P) · Współrzędna: <span class="c-cyan">${fmt(cB, 2)}</span> (×1/${P}, czyli P<sup>−1</sup>)`;
+      }
+      updateRuler1d(100);
+
+      const miniBoxes = [1, 2, 3, 4].map((i) => ({
+        box: document.getElementById(`miniBox${i}`),
+        canvas: document.getElementById(`miniCanvas${i}`),
+        ctx: document.getElementById(`miniCanvas${i}`).getContext("2d")
+      }));
+
+      function renderMiniAnimations(sec) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        // --- MINI #1: Fixed vector x, crossfading grids B_k <-> B ---
+        {
+          const { box, canvas, ctx } = miniBoxes[0];
+          if (fitCanvasEl(canvas, box)) {
+            const w = canvas.width, h = canvas.height, scale = h / 6.2;
+            const coord = { w, h, scale, cx: w * 0.28, cy: h * 0.78, toScreen: (x, y) => ({ x: w * 0.28 + x * scale, y: h * 0.78 - y * scale }) };
+            ctx.clearRect(0, 0, w, h); ctx.fillStyle = "#06090f"; ctx.fillRect(0, 0, w, h);
+
+            const cyc = (sec % 6) / 6; // 0..0.35 Bk, 0.35..0.5 fade, 0.5..0.85 B, 0.85..1 fade
+            const mix = cyc < 0.35 ? 0 : (cyc < 0.5 ? ease((cyc - 0.35) / 0.15) : (cyc < 0.85 ? 1 : 1 - ease((cyc - 0.85) / 0.15)));
+
+            // Bk grid
+            for (let i = -2; i <= 5; i++) {
+              drawSegCtx(ctx, coord, i, -1, i, 4, `rgba(34,211,238,${0.26 * (1 - mix) + 0.05})`, 1 * dpr);
+              drawSegCtx(ctx, coord, -2, i, 5, i, `rgba(34,211,238,${0.26 * (1 - mix) + 0.05})`, 1 * dpr);
+            }
+            // Oblique B grid: e1'=(1.5,0.5), e2'=(1,1)
+            const v1 = { x: 1.5, y: 0.5 }, v2 = { x: 1, y: 1 };
+            for (let i = -2; i <= 4; i++) {
+              drawSegCtx(ctx, coord, i * v2.x - 2 * v1.x, i * v2.y - 2 * v1.y, i * v2.x + 4 * v1.x, i * v2.y + 4 * v1.y, `rgba(74,222,128,${0.32 * mix})`, 1.1 * dpr);
+              drawSegCtx(ctx, coord, i * v1.x - 2 * v2.x, i * v1.y - 2 * v2.y, i * v1.x + 4 * v2.x, i * v1.y + 4 * v2.y, `rgba(248,113,113,${0.32 * mix})`, 1.1 * dpr);
+            }
+            if (mix < 0.6) {
+              drawArrCtx(ctx, coord, 0, 0, 1, 0, `rgba(34,211,238,${1 - mix})`, 2.2 * dpr, [{ text: "e", sub: "1" }], dpr);
+              drawArrCtx(ctx, coord, 0, 0, 0, 1, `rgba(34,211,238,${1 - mix})`, 2.2 * dpr, [{ text: "e", sub: "2" }], dpr);
+            }
+            if (mix > 0.4) {
+              drawArrCtx(ctx, coord, 0, 0, v1.x, v1.y, `rgba(74,222,128,${mix})`, 2.4 * dpr, [{ text: "e", sub: "1", sup: "′" }], dpr);
+              drawArrCtx(ctx, coord, 0, 0, v2.x, v2.y, `rgba(248,113,113,${mix})`, 2.4 * dpr, [{ text: "e", sub: "2", sup: "′" }], dpr);
+            }
+            // Fixed physical vector x = (3, 2) = 1*v1 + 1.5*v2
+            drawArrCtx(ctx, coord, 0, 0, 3, 2, "#facc15", 3 * dpr, [{ text: "x" }], dpr);
+            if (mix < 0.5) {
+              drawMathLabel(ctx, [{ text: "[x]", sub: "B", sub2: "k", color: "#22d3ee" }, { text: " = (3, 2)", color: "#f1f5f9" }], 14 * dpr, 22 * dpr, { dpr, size: 12, align: "left" });
+            } else {
+              drawMathLabel(ctx, [{ text: "[x]", sub: "B", color: "#4ade80" }, { text: " = (1, 1.5)", color: "#f1f5f9" }], 14 * dpr, 22 * dpr, { dpr, size: 12, align: "left" });
+            }
+          }
+        }
+
+        // --- MINI #2: 2D Ruler scaling 1x -> 2x, steps drop 4 -> 2 ---
+        {
+          const { box, canvas, ctx } = miniBoxes[1];
+          if (fitCanvasEl(canvas, box)) {
+            const w = canvas.width, h = canvas.height, scale = h / 5.4;
+            const coord = { w, h, scale, cx: w * 0.16, cy: h * 0.78, toScreen: (x, y) => ({ x: w * 0.16 + x * scale, y: h * 0.78 - y * scale }) };
+            ctx.clearRect(0, 0, w, h); ctx.fillStyle = "#06090f"; ctx.fillRect(0, 0, w, h);
+
+            const cyc = (sec % 5) / 5;
+            const s = cyc < 0.35 ? ease(cyc / 0.35) : (cyc < 0.65 ? 1 : 1 - ease((cyc - 0.65) / 0.35));
+            const k = 1 + s; // 1 -> 2
+            const steps = 4 / k;
+
+            for (let i = 0; i <= 5; i++) {
+              drawSegCtx(ctx, coord, i * k, -0.5, i * k, 3.5, "rgba(74,222,128,0.2)", 1 * dpr);
+              drawSegCtx(ctx, coord, -0.5, i * k, 6, i * k, "rgba(248,113,113,0.2)", 1 * dpr);
+            }
+            drawArrCtx(ctx, coord, 0, 0, 4, 0, "#facc15", 3.2 * dpr, [{ text: "x" }], dpr);
+            drawArrCtx(ctx, coord, 0, 0, k, 0, "#4ade80", 2.8 * dpr, [{ text: "e", sub: "1", sup: "′" }], dpr);
+            drawArrCtx(ctx, coord, 0, 0, 0, k, "#f87171", 2.4 * dpr, [{ text: "e", sub: "2", sup: "′" }], dpr);
+
+            drawMathLabel(ctx, [{ text: "Baza ×" + fmt(k, 2) + " (P)", color: "#4ade80" }], 14 * dpr, 20 * dpr, { dpr, size: 11.5, align: "left" });
+            drawMathLabel(ctx, [{ text: "Kroki: " + fmt(steps, 2) + " (P", color: "#22d3ee" }, { text: "", sup: "−1", color: "#22d3ee" }, { text: ")", color: "#22d3ee" }], 14 * dpr, 40 * dpr, { dpr, size: 11.5, align: "left" });
+          }
+        }
+
+        // --- MINI #3: Animated linear combination α·e₁' + β·e₂' = x ---
+        {
+          const { box, canvas, ctx } = miniBoxes[2];
+          if (fitCanvasEl(canvas, box)) {
+            const w = canvas.width, h = canvas.height, scale = h / 5.4;
+            const coord = { w, h, scale, cx: w * 0.2, cy: h * 0.8, toScreen: (x, y) => ({ x: w * 0.2 + x * scale, y: h * 0.8 - y * scale }) };
+            ctx.clearRect(0, 0, w, h); ctx.fillStyle = "#06090f"; ctx.fillRect(0, 0, w, h);
+
+            const cyc = (sec % 5.5) / 5.5;
+            const p1 = Math.min(1, ease(cyc / 0.32));
+            const p2 = cyc < 0.34 ? 0 : Math.min(1, ease((cyc - 0.34) / 0.32));
+            const v1 = { x: 1.5, y: 0.4 }, v2 = { x: 0.4, y: 1.2 };
+            const a = 2, b = 1.5;
+
+            drawArrCtx(ctx, coord, 0, 0, a * v1.x + b * v2.x, a * v1.y + b * v2.y, "rgba(250,204,21,0.35)", 2.2 * dpr, [{ text: "x" }], dpr, [4 * dpr, 4 * dpr]);
+            drawArrCtx(ctx, coord, 0, 0, p1 * a * v1.x, p1 * a * v1.y, "#4ade80", 2.8 * dpr, p1 > 0.5 ? [{ text: "2·e", sub: "1", sup: "′" }] : null, dpr);
+            if (p2 > 0) {
+              drawArrCtx(ctx, coord, a * v1.x, a * v1.y, a * v1.x + p2 * b * v2.x, a * v1.y + p2 * b * v2.y, "#f87171", 2.8 * dpr, p2 > 0.5 ? [{ text: "1.5·e", sub: "2", sup: "′" }] : null, dpr);
+            }
+            if (cyc > 0.68) {
+              drawArrCtx(ctx, coord, 0, 0, a * v1.x + b * v2.x, a * v1.y + b * v2.y, "#facc15", 3.2 * dpr, [{ text: "x" }], dpr);
+              drawMathLabel(ctx, [{ text: "[x]", sub: "B", color: "#22d3ee" }, { text: " = (2, 1.5)", color: "#f1f5f9" }, { text: "", sup: "T", color: "#f1f5f9" }], 14 * dpr, 22 * dpr, { dpr, size: 12, align: "left" });
+            }
+          }
+        }
+
+        // --- MINI #4: Straightening oblique grid via P^-1, pause, return via P ---
+        {
+          const { box, canvas, ctx } = miniBoxes[3];
+          if (fitCanvasEl(canvas, box)) {
+            const w = canvas.width, h = canvas.height, scale = h / 6.2;
+            const coord = { w, h, scale, cx: w * 0.48, cy: h * 0.6, toScreen: (x, y) => ({ x: w * 0.48 + x * scale, y: h * 0.6 - y * scale }) };
+            ctx.clearRect(0, 0, w, h); ctx.fillStyle = "#06090f"; ctx.fillRect(0, 0, w, h);
+
+            const cyc = (sec % 6) / 6;
+            const s = cyc < 0.28 ? ease(cyc / 0.28) : (cyc < 0.55 ? 1 : (cyc < 0.82 ? 1 - ease((cyc - 0.55) / 0.27) : 0));
+            const P = [[1.5, -0.6], [0.5, 1.1]], Pinv = matInv(P);
+            const V = matLerp(I2, Pinv, s);
+            const v1 = { x: P[0][0], y: P[1][0] }, v2 = { x: P[0][1], y: P[1][1] };
+
+            drawAxes(ctx, coord, dpr, 0);
+            for (let i = -3; i <= 3; i++) {
+              const a1 = matVec(V, { x: i * v2.x - 3 * v1.x, y: i * v2.y - 3 * v1.y });
+              const a2 = matVec(V, { x: i * v2.x + 3 * v1.x, y: i * v2.y + 3 * v1.y });
+              drawSegCtx(ctx, coord, a1.x, a1.y, a2.x, a2.y, "rgba(74,222,128,0.28)", 1 * dpr);
+              const b1 = matVec(V, { x: i * v1.x - 3 * v2.x, y: i * v1.y - 3 * v2.y });
+              const b2 = matVec(V, { x: i * v1.x + 3 * v2.x, y: i * v1.y + 3 * v2.y });
+              drawSegCtx(ctx, coord, b1.x, b1.y, b2.x, b2.y, "rgba(248,113,113,0.28)", 1 * dpr);
+            }
+            const tv1 = matVec(V, v1), tv2 = matVec(V, v2), tx = matVec(V, { x: 0.9, y: 1.6 });
+            drawArrCtx(ctx, coord, 0, 0, tv1.x, tv1.y, "#4ade80", 2.4 * dpr, [{ text: "e", sub: "1", sup: "′" }], dpr);
+            drawArrCtx(ctx, coord, 0, 0, tv2.x, tv2.y, "#f87171", 2.4 * dpr, [{ text: "e", sub: "2", sup: "′" }], dpr);
+            drawArrCtx(ctx, coord, 0, 0, tx.x, tx.y, "#facc15", 2.8 * dpr, s > 0.7 ? [{ text: "[x]", sub: "B" }] : [{ text: "x" }], dpr);
+
+            if (s > 0.7) drawMathLabel(ctx, [{ text: "Oczy bazy B (×P", color: "#22d3ee" }, { text: "", sup: "−1", color: "#22d3ee" }, { text: ")", color: "#22d3ee" }], 12 * dpr, 20 * dpr, { dpr, size: 11.5, align: "left" });
+            else drawMathLabel(ctx, [{ text: "Baza B", color: "#f1f5f9" }, { text: "", sub: "k", color: "#f1f5f9" }], 12 * dpr, 20 * dpr, { dpr, size: 11.5, align: "left" });
+          }
+        }
+      }
+
+      /* =======================================================================
+         CHAPTER 2: INTERACTIVE LAB ℝ²
+         ======================================================================= */
+      const labStage = document.getElementById("labStage");
+      const labCanvas = document.getElementById("labCanvas");
+      const labCtx = labCanvas.getContext("2d");
+
+      const lab = {
+        sub: "basis", // "basis" | "trip"
+        P: [[2, -1], [1, 1]],
+        MB: [[1, -1], [-1, 1]],
+        x: { x: 2, y: 2.5 },
+        t: 0, playing: false, dir: 1, speed: 1,
+        showGhost: true, tripDirect: false, showTrap: false,
+        drag: null, hover: null, warnTimer: 0
+      };
+
+      const labSlider = createCSlider({
+        label: "Postęp animacji t", min: 0, max: 1, step: 0.005, value: 0,
+        snaps: [
+          { val: 0, major: true, tol: 0.03 }, { val: 1 / 3, major: true, tol: 0.025 },
+          { val: 0.5, major: false, tol: 0.02 }, { val: 2 / 3, major: true, tol: 0.025 },
+          { val: 1, major: true, tol: 0.03 }
+        ],
+        formatVal: (v) => `${Math.round(v * 100)}%`,
+        onChange: (v) => { lab.playing = false; lab.t = v; labUpdateUI(); }
+      });
+      document.getElementById("labSliderMount").appendChild(labSlider.el);
+
+      new ResizeObserver(() => { if (activeCh === 2) { fitCanvasEl(labCanvas, labStage); labRender(); } }).observe(labStage);
+
+      function makeLabCoord() {
+        const w = labCanvas.width, h = labCanvas.height, range = 4.6;
+        const scale = Math.min(w, h) / (range * 2), cx = w / 2, cy = h / 2;
+        return {
+          w, h, scale, cx, cy,
+          toScreen: (x, y) => ({ x: cx + x * scale, y: cy - y * scale }),
+          toWorld: (sx, sy) => ({ x: (sx - cx) / scale, y: (cy - sy) / scale })
+        };
+      }
+
+      function labMatrices() {
+        const P = lab.P, Pinv = matInv(P) || I2, MB = lab.MB, MBk = matMul(P, matMul(MB, Pinv));
+        if (lab.sub === "basis") return { P, Pinv, MB, MBk, View: matLerp(I2, Pinv, ease(lab.t)), phase: 0 };
+        if (lab.tripDirect) return { P, Pinv, MB, MBk, View: matLerp(I2, MBk, ease(lab.t)), phase: 4 };
+        if (lab.t <= 1 / 3) return { P, Pinv, MB, MBk, View: matLerp(I2, Pinv, ease(lab.t * 3)), phase: 1 };
+        if (lab.t <= 2 / 3) return { P, Pinv, MB, MBk, View: matMul(matLerp(I2, MB, ease((lab.t - 1 / 3) * 3)), Pinv), phase: 2 };
+        return { P, Pinv, MB, MBk, View: matMul(matLerp(I2, P, ease((lab.t - 2 / 3) * 3)), matMul(MB, Pinv)), phase: 3 };
+      }
+
+      function drawDotHandle(coord, x, y, col, dpr, active) {
+        const p = coord.toScreen(x, y);
+        labCtx.save();
+        labCtx.beginPath(); labCtx.arc(p.x, p.y, (active ? 10 : 7.5) * dpr, 0, Math.PI * 2);
+        labCtx.fillStyle = col.replace("1)", "0.24)"); labCtx.strokeStyle = col; labCtx.lineWidth = (active ? 2.4 : 1.8) * dpr;
+        labCtx.fill(); labCtx.stroke(); labCtx.restore();
+      }
+
+      function labRender() {
+        if (!fitCanvasEl(labCanvas, labStage)) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const coord = makeLabCoord();
+        const { P, Pinv, MB, MBk, View, phase } = labMatrices();
+        const v1 = { x: P[0][0], y: P[1][0] }, v2 = { x: P[0][1], y: P[1][1] };
+        const c = matVec(Pinv, lab.x);
+
+        labCtx.clearRect(0, 0, coord.w, coord.h);
+        labCtx.fillStyle = "#06090f"; labCtx.fillRect(0, 0, coord.w, coord.h);
+        drawAxes(labCtx, coord, dpr, 46);
+
+        const G = 6;
+        for (let i = -G; i <= G; i++) {
+          const a1 = matVec(View, { x: i * v2.x - G * v1.x, y: i * v2.y - G * v1.y });
+          const a2 = matVec(View, { x: i * v2.x + G * v1.x, y: i * v2.y + G * v1.y });
+          drawSegCtx(labCtx, coord, a1.x, a1.y, a2.x, a2.y, i === 0 ? "rgba(74,222,128,0.48)" : "rgba(74,222,128,0.16)", (i === 0 ? 1.7 : 1) * dpr);
+          const b1 = matVec(View, { x: i * v1.x - G * v2.x, y: i * v1.y - G * v2.y });
+          const b2 = matVec(View, { x: i * v1.x + G * v2.x, y: i * v1.y + G * v2.y });
+          drawSegCtx(labCtx, coord, b1.x, b1.y, b2.x, b2.y, i === 0 ? "rgba(248,113,113,0.48)" : "rgba(248,113,113,0.16)", (i === 0 ? 1.7 : 1) * dpr);
+        }
+
+        const tv1 = matVec(View, v1), tv2 = matVec(View, v2);
+        drawArrCtx(labCtx, coord, 0, 0, tv1.x, tv1.y, "#4ade80", 3.1 * dpr, [{ text: "e", sub: "1", sup: "′" }], dpr);
+        drawArrCtx(labCtx, coord, 0, 0, tv2.x, tv2.y, "#f87171", 3.1 * dpr, [{ text: "e", sub: "2", sup: "′" }], dpr);
+
+        if (lab.sub === "basis") {
+          if (lab.showGhost && lab.t > 0.02) {
+            drawArrCtx(labCtx, coord, 0, 0, lab.x.x, lab.x.y, "rgba(250,204,21,0.34)", 2 * dpr, [{ text: "[x]", sub: "B", sub2: "k" }], dpr, [5 * dpr, 4 * dpr]);
+          }
+          const pC1 = matVec(View, { x: c.x * v1.x, y: c.x * v1.y }), pX = matVec(View, lab.x);
+          drawSegCtx(labCtx, coord, 0, 0, pC1.x, pC1.y, "rgba(74,222,128,0.9)", 2.1 * dpr, [5 * dpr, 4 * dpr]);
+          drawSegCtx(labCtx, coord, pC1.x, pC1.y, pX.x, pX.y, "rgba(248,113,113,0.9)", 2.1 * dpr, [5 * dpr, 4 * dpr]);
+          drawArrCtx(labCtx, coord, 0, 0, pX.x, pX.y, "#facc15", 3.3 * dpr, lab.t > 0.85 ? [{ text: "[x]", sub: "B" }] : [{ text: "x" }], dpr);
+          drawDotHandle(coord, pX.x, pX.y, "rgba(250,204,21,1)", dpr, lab.hover === "x" || lab.drag === "x");
+          drawDotHandle(coord, tv1.x, tv1.y, "rgba(74,222,128,1)", dpr, lab.hover === "v1" || lab.drag === "v1");
+          drawDotHandle(coord, tv2.x, tv2.y, "rgba(248,113,113,1)", dpr, lab.hover === "v2" || lab.drag === "v2");
+        } else {
+          // Target crosshair at M_{Bk}(f)*x
+          const tgt = matVec(MBk, lab.x), tp = coord.toScreen(tgt.x, tgt.y);
+          labCtx.save(); labCtx.strokeStyle = "#facc15"; labCtx.lineWidth = 1.8 * dpr;
+          labCtx.beginPath(); labCtx.arc(tp.x, tp.y, 11 * dpr, 0, Math.PI * 2); labCtx.stroke();
+          labCtx.beginPath(); labCtx.moveTo(tp.x - 15 * dpr, tp.y); labCtx.lineTo(tp.x + 15 * dpr, tp.y);
+          labCtx.moveTo(tp.x, tp.y - 15 * dpr); labCtx.lineTo(tp.x, tp.y + 15 * dpr); labCtx.stroke(); labCtx.restore();
+
+          if (lab.showTrap) {
+            const wrong = matVec(MB, lab.x);
+            drawArrCtx(labCtx, coord, 0, 0, wrong.x, wrong.y, "#f87171", 2.6 * dpr, [{ text: "BŁĄD!" }], dpr, [6 * dpr, 4 * dpr]);
+          }
+          drawArrCtx(labCtx, coord, 0, 0, lab.x.x, lab.x.y, "rgba(250,204,21,0.34)", 2 * dpr, [{ text: "x" }], dpr, [4 * dpr, 4 * dpr]);
+          const cur = matVec(View, lab.x);
+          const col = phase === 1 ? "#22d3ee" : (phase === 2 ? "#a78bfa" : "#facc15");
+          const lbl = phase === 1 ? [{ text: "[x]", sub: "B" }] : (phase === 2 ? [{ text: "[f(x)]", sub: "B" }] : [{ text: "f(x)" }]);
+          drawArrCtx(labCtx, coord, 0, 0, cur.x, cur.y, col, 3.4 * dpr, lbl, dpr);
+          const hx = lab.t < 0.05 ? cur.x : lab.x.x, hy = lab.t < 0.05 ? cur.y : lab.x.y;
+          drawDotHandle(coord, hx, hy, "rgba(250,204,21,1)", dpr, lab.hover === "x" || lab.drag === "x");
+          drawDotHandle(coord, tv1.x, tv1.y, "rgba(74,222,128,1)", dpr, lab.hover === "v1" || lab.drag === "v1");
+          drawDotHandle(coord, tv2.x, tv2.y, "rgba(248,113,113,1)", dpr, lab.hover === "v2" || lab.drag === "v2");
+        }
+        labCtx.save(); labCtx.fillStyle = "#fff"; labCtx.beginPath(); labCtx.arc(coord.cx, coord.cy, 3.5 * dpr, 0, Math.PI * 2); labCtx.fill(); labCtx.restore();
+      }
+
+      const lpInps = ["lp00", "lp01", "lp10", "lp11"].map((id) => document.getElementById(id));
+      function labUpdateUI() {
+        const { P, Pinv, MB, MBk, phase } = labMatrices();
+        const v1 = { x: P[0][0], y: P[1][0] }, v2 = { x: P[0][1], y: P[1][1] };
+        const c = matVec(Pinv, lab.x), detP = matDet(P);
+        [P[0][0], P[0][1], P[1][0], P[1][1]].forEach((v, i) => { if (document.activeElement !== lpInps[i]) lpInps[i].value = fmt(v, 2); });
+        document.getElementById("labHudV1").textContent = `${fmt(v1.x)}, ${fmt(v1.y)}`;
+        document.getElementById("labHudV2").textContent = `${fmt(v2.x)}, ${fmt(v2.y)}`;
+        document.getElementById("labHudX").textContent = `${fmt(lab.x.x)}, ${fmt(lab.x.y)}`;
+        document.getElementById("labHudDet").textContent = `det(P) = ${fmt(detP)}`;
+        document.getElementById("labDetP").textContent = `det(P) = ${fmt(detP)}`;
+        document.getElementById("labPinvMat").innerHTML = `<span>${fmt(Pinv[0][0])}</span><span>${fmt(Pinv[0][1])}</span><span>${fmt(Pinv[1][0])}</span><span>${fmt(Pinv[1][1])}</span>`;
+        document.getElementById("labPlayBtn").textContent = lab.playing ? "❚❚ Pauza" : "▶ Odtwórz";
+
+        if (lab.sub === "basis") {
+          const pct = Math.round(lab.t * 100);
+          document.getElementById("labHudBot").innerHTML = pct === 0
+            ? "t = 0% — Widok bazy kanonicznej B<sub>k</sub>"
+            : (pct === 100 ? "t = 100% — Widok oczami bazy B (× P<sup>−1</sup>)" : `t = ${pct}% — Prostowanie siatki przez P<sup>−1</sup>`);
+          document.getElementById("labXBk").textContent = `(${fmt(lab.x.x)}, ${fmt(lab.x.y)})`;
+          document.getElementById("labXB").textContent = `(${fmt(c.x)}, ${fmt(c.y)})`;
+          document.getElementById("labComboLine").innerHTML = `${fmt(c.x)}·e<span class="sub-prime"><sup>′</sup><sub>1</sub></span> + ${fmt(c.y)}·e<span class="sub-prime"><sup>′</sup><sub>2</sub></span> = (${fmt(lab.x.x)}, ${fmt(lab.x.y)})`;
+          document.getElementById("labLenBk").textContent = fmt(Math.hypot(lab.x.x, lab.x.y), 2);
+          document.getElementById("labLenB").textContent = fmt(Math.hypot(c.x, c.y), 2);
+          const ortho = Math.abs(Math.hypot(v1.x, v1.y) - 1) < 0.03 && Math.abs(Math.hypot(v2.x, v2.y) - 1) < 0.03 && Math.abs(v1.x * v2.x + v1.y * v2.y) < 0.03;
+          const op = document.getElementById("labOrthoPill"); op.textContent = ortho ? "TAK" : "NIE"; op.className = "yn-pill " + (ortho ? "yes" : "no");
+        } else {
+          const uB = matVec(MB, c), uBk = matVec(P, uB);
+          document.getElementById("ltVal1").textContent = `(${fmt(c.x)}, ${fmt(c.y)})`;
+          document.getElementById("ltVal2").textContent = `(${fmt(uB.x)}, ${fmt(uB.y)})`;
+          document.getElementById("ltVal3").textContent = `(${fmt(uBk.x)}, ${fmt(uBk.y)}) ✓`;
+          document.getElementById("labMbkMat").innerHTML = `<span>${fmt(MBk[0][0])}</span><span>${fmt(MBk[0][1])}</span><span>${fmt(MBk[1][0])}</span><span>${fmt(MBk[1][1])}</span>`;
+          document.getElementById("ltRow1").className = "step-row" + (phase === 1 && lab.t > 0.01 ? " s1" : "");
+          document.getElementById("ltRow2").className = "step-row" + (phase === 2 ? " s2" : "");
+          document.getElementById("ltRow3").className = "step-row" + (phase === 3 ? " s3" : "");
+          document.getElementById("labTrapWarn").classList.toggle("hidden", !lab.showTrap);
+          ["svgDir", "svgS1", "svgS2", "svgS3"].forEach((id) => document.getElementById(id).style.opacity = "0.35");
+          if (lab.tripDirect) { document.getElementById("svgDir").style.opacity = "1"; document.getElementById("labDiagLbl").textContent = "Bezpośrednio"; }
+          else if (phase === 1) { document.getElementById("svgS1").style.opacity = "1"; document.getElementById("labDiagLbl").innerHTML = "Krok 1: P<sup>−1</sup>"; }
+          else if (phase === 2) { document.getElementById("svgS2").style.opacity = "1"; document.getElementById("labDiagLbl").innerHTML = "Krok 2: M<sub>B</sub>(f)"; }
+          else { document.getElementById("svgS3").style.opacity = "1"; document.getElementById("labDiagLbl").textContent = "Krok 3: P"; }
+          document.getElementById("labHudBot").textContent = lab.tripDirect ? `Droga bezpośrednia — ${Math.round(lab.t * 100)}%` : `Etap ${phase}/3 — ${Math.round(lab.t * 100)}%`;
+        }
+        labRender();
+      }
+
+      // Dragging
+      function labPtrWorld(e) {
+        const r = labCanvas.getBoundingClientRect(), dpr = labCanvas.width / r.width;
+        return makeLabCoord().toWorld((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr);
+      }
+      function labHit(wpt) {
+        const { P, View } = labMatrices();
+        const tv1 = matVec(View, { x: P[0][0], y: P[1][0] }), tv2 = matVec(View, { x: P[0][1], y: P[1][1] });
+        const px = (lab.sub === "basis" || lab.t < 0.05) ? matVec(View, lab.x) : lab.x;
+        if (Math.hypot(wpt.x - px.x, wpt.y - px.y) < 0.42) return "x";
+        if (Math.hypot(wpt.x - tv1.x, wpt.y - tv1.y) < 0.42) return "v1";
+        if (Math.hypot(wpt.x - tv2.x, wpt.y - tv2.y) < 0.42) return "v2";
+        return null;
+      }
+      labCanvas.addEventListener("pointerdown", (e) => {
+        const w = labPtrWorld(e), h = labHit(w); if (!h) return;
+        lab.drag = h; labCanvas.style.cursor = "grabbing";
+        try { labCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      labCanvas.addEventListener("pointermove", (e) => {
+        const w = labPtrWorld(e);
+        if (!lab.drag) { const h = labHit(w); if (h !== lab.hover) { lab.hover = h; labCanvas.style.cursor = h ? "grab" : "default"; labRender(); } return; }
+        const snap = (v) => e.shiftKey ? Math.round(v * 20) / 20 : Math.round(v * 2) / 2;
+        const invV = matInv(labMatrices().View) || I2;
+        if (lab.drag === "x") {
+          const raw = (lab.sub === "basis" || lab.t < 0.05) ? matVec(invV, w) : w;
+          lab.x = { x: Math.max(-4.2, Math.min(4.2, snap(raw.x))), y: Math.max(-4.2, Math.min(4.2, snap(raw.y))) };
+          labUpdateUI();
+        } else {
+          const raw = matVec(invV, w), cand = matClone(lab.P);
+          const nx = Math.max(-3.5, Math.min(3.5, snap(raw.x))), ny = Math.max(-3.5, Math.min(3.5, snap(raw.y)));
+          if (lab.drag === "v1") { cand[0][0] = nx; cand[1][0] = ny; } else { cand[0][1] = nx; cand[1][1] = ny; }
+          if (Math.abs(matDet(cand)) < 0.15) { lab.warnTimer = 1.6; document.getElementById("labWarn").classList.add("show"); return; }
+          lab.P = cand; labUpdateUI();
+        }
+      });
+      const stopLabDrag = () => { lab.drag = null; labCanvas.style.cursor = lab.hover ? "grab" : "default"; labRender(); };
+      labCanvas.addEventListener("pointerup", stopLabDrag); labCanvas.addEventListener("pointercancel", stopLabDrag);
+
+      function setLabSub(s) {
+        lab.sub = s; lab.playing = false; lab.t = 0; lab.tripDirect = false; labSlider.setValue(0);
+        document.getElementById("labSubTabs").querySelectorAll("button").forEach((b) => b.className = "btn" + (b.dataset.sub === s ? " primary" : ""));
+        document.getElementById("labBasisNote").classList.toggle("hidden", s !== "basis");
+        document.getElementById("labBasisControls").classList.toggle("hidden", s !== "basis");
+        document.getElementById("labTripControls").classList.toggle("hidden", s !== "trip");
+        document.getElementById("labBasisPresets").classList.toggle("hidden", s !== "basis");
+        document.getElementById("labTripPresets").classList.toggle("hidden", s !== "trip");
+        document.getElementById("labBasisRight").classList.toggle("hidden", s !== "basis");
+        document.getElementById("labTripRight").classList.toggle("hidden", s !== "trip");
+        document.getElementById("labPresetTitle").innerHTML = s === "basis" ? "Wybierz bazę B (presety)" : "Wybierz przekształcenie M<sub>B</sub>(f)";
+        labUpdateUI();
+      }
+      document.getElementById("labSubTabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => setLabSub(b.dataset.sub)));
+
+      lpInps.forEach((inp) => inp.addEventListener("input", () => {
+        const cand = [[parseFloat(lpInps[0].value) || 0, parseFloat(lpInps[1].value) || 0], [parseFloat(lpInps[2].value) || 0, parseFloat(lpInps[3].value) || 0]];
+        if (Math.abs(matDet(cand)) < 0.05) { lab.warnTimer = 1.6; document.getElementById("labWarn").classList.add("show"); return; }
+        lab.P = cand; labUpdateUI();
+      }));
+
+      const NP = { ruler: [[2, 0], [0, 2]], oblique: [[2, -1], [1, 1]], rot45: [[0.707, -0.707], [0.707, 0.707]], reflect: [[0, 1], [1, 0]], custom: [[1.5, -0.5], [0.5, 1.5]] };
+      document.getElementById("labBasisPresets").querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
+        document.getElementById("labBasisPresets").querySelectorAll(".chip").forEach((x) => x.classList.remove("active")); b.classList.add("active");
+        lab.P = matClone(NP[b.dataset.np]); lab.t = 0; lab.playing = false; labSlider.setValue(0); labUpdateUI();
+      }));
+      const TP = { flatten: [[1, -1], [-1, 1]], diag: [[2, 0], [0, -0.5]], shearB: [[1, 1], [0, 1]], rotB: [[0, -1], [1, 0]] };
+      document.getElementById("labTripPresets").querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
+        document.getElementById("labTripPresets").querySelectorAll(".chip").forEach((x) => x.classList.remove("active")); b.classList.add("active");
+        lab.MB = matClone(TP[b.dataset.tp]); lab.t = 0; lab.playing = false; lab.tripDirect = false; labSlider.setValue(0); labUpdateUI();
+      }));
+
+      document.getElementById("labPlayBtn").addEventListener("click", () => { if (lab.t >= 0.999) lab.t = 0; lab.dir = 1; lab.playing = !lab.playing; labUpdateUI(); });
+      document.getElementById("labResetBtn").addEventListener("click", () => { lab.playing = false; lab.t = 0; lab.tripDirect = false; labSlider.setValue(0); labUpdateUI(); });
+      document.getElementById("labSpeedChips").querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
+        document.getElementById("labSpeedChips").querySelectorAll(".chip").forEach((x) => x.classList.remove("active")); b.classList.add("active"); lab.speed = Number(b.dataset.spd);
+      }));
+      document.getElementById("labSeeBBtn").addEventListener("click", () => { lab.dir = 1; lab.playing = true; labUpdateUI(); });
+      document.getElementById("labSeeBkBtn").addEventListener("click", () => { lab.dir = -1; lab.playing = true; labUpdateUI(); });
+      document.getElementById("labChkGhost").addEventListener("change", (e) => { lab.showGhost = e.target.checked; labRender(); });
+      document.getElementById("labChkTrap").addEventListener("change", (e) => { lab.showTrap = e.target.checked; labUpdateUI(); });
+
+      const jumpTrip = (val, dir = false) => { lab.playing = false; lab.tripDirect = dir; lab.t = val; labSlider.setValue(val); labUpdateUI(); };
+      document.getElementById("labTripS0").addEventListener("click", () => jumpTrip(0));
+      document.getElementById("labTripS1").addEventListener("click", () => jumpTrip(1 / 3));
+      document.getElementById("labTripS2").addEventListener("click", () => jumpTrip(2 / 3));
+      document.getElementById("labTripS3").addEventListener("click", () => jumpTrip(1));
+      document.getElementById("labTripDir").addEventListener("click", () => { lab.tripDirect = true; lab.t = 0; lab.dir = 1; lab.playing = true; labSlider.setValue(0); labUpdateUI(); });
+      document.getElementById("svgS1").addEventListener("click", () => jumpTrip(1 / 3));
+      document.getElementById("svgS2").addEventListener("click", () => jumpTrip(2 / 3));
+      document.getElementById("svgS3").addEventListener("click", () => jumpTrip(1));
+      document.getElementById("svgDir").addEventListener("click", () => { lab.tripDirect = true; lab.t = 0; lab.dir = 1; lab.playing = true; labSlider.setValue(0); labUpdateUI(); });
+
+      /* =======================================================================
+         CHAPTER 3: INTERACTIVE A^k CALCULATOR (k = 1..20)
+         ======================================================================= */
+      const diagCalc = { k: 1, x1: 5, x2: 1 };
+      const diagKSlider = createCSlider({
+        label: "Potęga k (dla A<sup>k</sup> · x)", min: 1, max: 20, step: 1, value: 1,
+        snaps: [1, 2, 5, 10, 15, 20].map((v) => ({ val: v, major: true, tol: 0.45 })),
+        formatVal: (v) => `k = ${Math.round(v)}`,
+        onChange: (v) => { diagCalc.k = Math.round(v); renderDiagCalc(); }
+      });
+      document.getElementById("diagKSliderMount").appendChild(diagKSlider.el);
+      document.getElementById("diagX1").addEventListener("input", (e) => { diagCalc.x1 = parseFloat(e.target.value) || 0; renderDiagCalc(); });
+      document.getElementById("diagX2").addEventListener("input", (e) => { diagCalc.x2 = parseFloat(e.target.value) || 0; renderDiagCalc(); });
+
+      function renderDiagCalc() {
+        const k = diagCalc.k, x1 = diagCalc.x1, x2 = diagCalc.x2;
+        const a = (x1 + x2) / 2, b = (x1 - x2) / 2;
+        const p3 = Math.pow(3, k);
+        const sa = p3 * a, sb = b;
+        const r1 = sa + sb, r2 = sa - sb;
+        const akDiag = (p3 + 1) / 2, akOff = (p3 - 1) / 2;
+        document.getElementById("diagMatRow").innerHTML = `
+          <div class="math-row"><span class="m-math c-e1">D<sup>${k}</sup> =</span><div class="mat m2"><span>${fmtBig(p3)}</span><span>0</span><span>0</span><span>1</span></div></div>
+          <div class="math-row"><span class="m-math c-gold">A<sup>${k}</sup> =</span><div class="mat m2"><span>${fmtBig(akDiag)}</span><span>${fmtBig(akOff)}</span><span>${fmtBig(akOff)}</span><span>${fmtBig(akDiag)}</span></div></div>`;
+        document.getElementById("diagCalcSteps").innerHTML = `
+          <div class="step-row"><span>1) <span class="m-math">[x]<sub>B</sub> = P<sup>−1</sup> · x</span></span><strong class="mono c-cyan">(${fmt(a)}, ${fmt(b)})</strong></div>
+          <div class="step-row"><span>2) <span class="m-math">D<sup>${k}</sup> · [x]<sub>B</sub></span></span><strong class="mono c-e1">(${fmtBig(sa)}, ${fmt(sb)})</strong></div>
+          <div class="step-row" style="border-color:rgba(250,204,21,0.5);"><span>3) <span class="m-math">A<sup>${k}</sup> · x = P · D<sup>${k}</sup> · P<sup>−1</sup> · x</span></span><strong class="mono c-gold">(${fmtBig(r1)}, ${fmtBig(r2)})</strong></div>`;
+      }
+      renderDiagCalc();
+
+      /* =======================================================================
+         CHAPTER 4: 5-SECOND TEST ON v₁
+         ======================================================================= */
+      document.getElementById("testPBtn").addEventListener("click", () => {
+        const box = document.getElementById("testV1Result");
+        box.className = "callout e2 mono";
+        box.innerHTML = `P · v<sub>1</sub> = (−1, 1, −1)<sup>T</sup> ≠ (1, 0, 0)<sup>T</sup> &nbsp; ❌ (ŹLE! P nie przelicza B<sub>k</sub> → B)`;
+      });
+      document.getElementById("testPinvBtn").addEventListener("click", () => {
+        const box = document.getElementById("testV1Result");
+        box.className = "callout e1 mono";
+        box.innerHTML = `P<sup>−1</sup> · v<sub>1</sub> = (1, 0, 0)<sup>T</sup> = [v<sub>1</sub>]<sub>B</sub> &nbsp; ✓ (OK! Krok 1 zawsze robi P<sup>−1</sup>)`;
+      });
+
+      /* =======================================================================
+         CHAPTER 5: MINI-QUIZ (ZERO UNDERSCORES)
+         ======================================================================= */
+      const QUIZ = [
+        {
+          q: "1. W zadaniu z ℝ³ widzisz polecenie: „Wyznacz wartość f(0, 1, 2)”. W jakiej bazie podany jest wektor (0, 1, 2)?",
+          opts: ["W bazie B, skoro wzory na f były podane dla wektorów bazy B", "W bazie kanonicznej Bₖ (zwykłe współrzędne w ℝ³)", "Nie da się tego ustalić bez macierzy P"],
+          ans: 1,
+          fb: "Goła trójka liczb (0, 1, 2) bez żadnego indeksu w ℝ³ to zawsze zwykły wektor w bazie kanonicznej."
+        },
+        {
+          q: "2. Jeśli kolumny macierzy przejścia P to wektory nowej bazy B = (e₁′, e₂′), to ile wynosi P⁻¹ · e₁′?",
+          opts: ["(1, 0)ᵀ", "e₁′", "(0, 0)ᵀ"],
+          ans: 0,
+          fb: "To 5-sekundowy test kontrolny: e₁′ = 1·e₁′ + 0·e₂′, więc jego współrzędne w bazie B to (1, 0)ᵀ."
+        },
+        {
+          q: "3. Co się stanie, jeśli wrzucisz wektor [x] podany w bazie kanonicznej prosto do macierzy M zapisanej w bazie B?",
+          opts: ["Dostaniesz poprawny wynik f(x) w bazie kanonicznej", "Policzysz obraz zupełnie innego wektora i zostaniesz w złej bazie", "Wyjdzie zawsze wektor zerowy"],
+          ans: 1,
+          fb: "Macierz w bazie B rozumie wyłącznie współrzędne w bazie B — najpierw musisz przetłumaczyć wektor przez P⁻¹."
+        },
+        {
+          q: "4. Czym różni się macierz przejścia P od macierzy podobnych (np. M w bazie B i M w bazie kanonicznej)?",
+          opts: ["P to tłumacz między bazami, a macierze podobne opisują to samo odwzorowanie f w dwóch bazach", "To dokładnie te same obiekty", "Macierze podobne mają różne wyznaczniki"],
+          ans: 0,
+          fb: "Dokładnie! Macierze podobne opisują jedno przekształcenie f (mają ten sam det i tr), a P jest mostem między ich bazami."
+        },
+        {
+          q: "5. W standardowej konwencji (kolumny P to wektory nowej bazy B) który wzór daje macierz odwzorowania w bazie kanonicznej?",
+          opts: ["P⁻¹ · M(w bazie B) · P", "P · M(w bazie B) · P⁻¹", "M(w bazie B) · P"],
+          ans: 1,
+          fb: "Czytamy od prawej do lewej: najpierw P⁻¹ tłumaczy wektor na bazę B, potem działa macierz w bazie B, a P wraca do bazy kanonicznej."
+        }
+      ];
+
+      let quizAns = new Array(QUIZ.length).fill(null);
+      function renderQuiz() {
+        const box = document.getElementById("quizContainer"); box.innerHTML = "";
+        let score = 0;
+        QUIZ.forEach((item, qi) => {
+          if (quizAns[qi] === item.ans) score++;
+          const qDiv = document.createElement("div"); qDiv.className = "quiz-q";
+          qDiv.innerHTML = `<div style="font-weight:700; font-size:0.9rem;">${item.q}</div>`;
+          const optsDiv = document.createElement("div"); optsDiv.style.cssText = "display:flex; flex-direction:column; gap:6px;";
+          item.opts.forEach((opt, oi) => {
+            const btn = document.createElement("button"); btn.type = "button"; btn.className = "quiz-opt"; btn.textContent = opt;
+            if (quizAns[qi] !== null) {
+              btn.disabled = true;
+              if (oi === item.ans) btn.classList.add("correct");
+              else if (oi === quizAns[qi]) btn.classList.add("wrong");
+            }
+            btn.addEventListener("click", () => { quizAns[qi] = oi; renderQuiz(); });
+            optsDiv.appendChild(btn);
+          });
+          const fb = document.createElement("div"); fb.className = "quiz-fb" + (quizAns[qi] !== null ? " show" : "");
+          fb.style.color = quizAns[qi] === item.ans ? "#86efac" : "#fecaca";
+          fb.textContent = (quizAns[qi] === item.ans ? "✓ Dobrze! " : "✗ Pudło. ") + item.fb;
+          qDiv.appendChild(optsDiv); qDiv.appendChild(fb); box.appendChild(qDiv);
+        });
+        document.getElementById("quizScore").textContent = `Wynik: ${score} / ${QUIZ.length}`;
+      }
+      document.getElementById("quizResetBtn").addEventListener("click", () => { quizAns = new Array(QUIZ.length).fill(null); renderQuiz(); });
+      renderQuiz();
+
+      /* =======================================================================
+         MAIN ANIMATION LOOP
+         ======================================================================= */
+      let lastNow = performance.now();
+      function tick(now) {
+        const dt = Math.min((now - lastNow) / 1000, 0.05);
+        lastNow = now;
+        const sec = now / 1000;
+
+        if (activeCh === 1) renderMiniAnimations(sec);
+
+        if (lab.warnTimer > 0) {
+          lab.warnTimer -= dt;
+          if (lab.warnTimer <= 0) document.getElementById("labWarn").classList.remove("show");
+        }
+        if (activeCh === 2 && lab.playing) {
+          const dur = lab.sub === "basis" ? 1.8 : (lab.tripDirect ? 1.8 : 4.8);
+          lab.t += (dt * lab.speed * lab.dir) / dur;
+          if (lab.t >= 1) { lab.t = 1; lab.playing = false; }
+          else if (lab.t <= 0) { lab.t = 0; lab.playing = false; lab.dir = 1; }
+          labSlider.setValue(lab.t);
+          labUpdateUI();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
